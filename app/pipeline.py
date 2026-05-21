@@ -42,6 +42,20 @@ def transcribe(model_name: str, log: LogCallback) -> int:
     ], log)
 
 
+def setup_pretrained_dir(log: LogCallback) -> int:
+    """
+    SBV2 は /app/pretrained_jp_extra を参照するが、
+    docker-compose では model_assets/:ro でマウントされているため、
+    /app/pretrained_jp_extra が存在しない場合にコピーする。
+    """
+    return _run([
+        "bash", "-c",
+        "[ -d pretrained_jp_extra ] && echo 'pretrained_jp_extra already exists' "
+        "|| (cp -r model_assets/pretrained_jp_extra pretrained_jp_extra "
+        "&& echo 'pretrained_jp_extra copied OK')",
+    ], log)
+
+
 def preprocess(model_name: str, epochs: int, batch_size: int, log: LogCallback) -> int:
     """前処理＋学習設定ファイル生成（config.json）"""
     return _run([

@@ -53,6 +53,8 @@ def _process_job(job_id: int) -> None:
         # --- 4. 前処理 ---
         crud.update_status(db, job, "preprocessing")
         log(f"[step 4/6] 前処理中 (epochs={job.epochs}, batch={job.batch_size})...\n")
+        # SBV2 は /app/pretrained_jp_extra を参照するためコピーを確保
+        pipeline.setup_pretrained_dir(log)
         code = pipeline.preprocess(job.model_name, job.epochs, job.batch_size, log)
         if code != 0:
             raise RuntimeError(f"preprocess failed (exit {code})")
