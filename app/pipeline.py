@@ -69,9 +69,10 @@ def preprocess(model_name: str, epochs: int, batch_size: int, log: LogCallback) 
 
 def train(model_name: str, log: LogCallback) -> int:
     """JP Extra モデルで学習（config は preprocess_all が生成済み）"""
+    # -m には Data/{model_name} を渡す（wavs を Data/{model_name}/wavs で探すため）
     return _run([
         "python", "train_ms_jp_extra.py",
-        "-m", model_name,
+        "-m", f"Data/{model_name}",
         "-c", f"Data/{model_name}/config.json",
     ], log)
 
