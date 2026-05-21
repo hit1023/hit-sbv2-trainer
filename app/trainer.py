@@ -47,6 +47,8 @@ def exec_stream(cmd: list[str]) -> Generator[str, None, int]:
         cmd=cmd,
         stdout=True,
         stderr=True,
+        environment=["CUDA_VISIBLE_DEVICES=0"],
+        workdir="/app",
     )
     output = client.api.exec_start(exec_id["Id"], stream=True)
 
