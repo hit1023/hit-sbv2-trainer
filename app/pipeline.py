@@ -37,6 +37,8 @@ def transcribe(model_name: str, log: LogCallback) -> int:
         "--model_name", model_name,
         "--model", "small",
         "--language", "ja",
+        "--device", "cpu",       # exec経由ではCUDAが見えないためCPU使用
+        "--compute_type", "int8",
     ], log)
 
 
