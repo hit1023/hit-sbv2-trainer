@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}新規ジョブ - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .form-card {
+    background: #161616;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 2rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  h2 { margin-bottom: 1.5rem; color: #ccc; font-size: 1.2rem; }
+  .field { margin-bottom: 1.2rem; }
+  label { display: block; font-size: 0.85rem; color: #888; margin-bottom: 0.4rem; }
+  input[type=text], input[type=number] {
+    width: 100%;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #e0e0e0;
+    padding: 0.55rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+  input[type=text]:focus, input[type=number]:focus {
+    outline: none;
+    border-color: #7c83fd;
+  }
+  .drop-zone {
+    border: 2px dashed #333;
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .drop-zone:hover, .drop-zone.active { border-color: #7c83fd; }
+  .drop-zone input { display: none; }
+  .drop-zone p { color: #666; font-size: 0.9rem; margin-top: 0.5rem; }
+  #file-list { margin-top: 0.8rem; font-size: 0.85rem; color: #aaa; }
+  .row { display: flex; gap: 1rem; }
+  .row .field { flex: 1; }
+  .actions { margin-top: 1.5rem; display: flex; gap: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <h2>新規学習ジョブ</h2>
+  <form method="post" enctype="multipart/form-data" action="/jobs/new">
+
+    <div class="field">
+      <label>モデル名（スピーカー名）</label>
+      <input type="text" name="model_name" placeholder="例: amitaro_v2" required>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>エポック数</label>
+        <input type="number" name="epochs" value="300" min="1" max="5000">
+      </div>
+      <div class="field">
+        <label>バッチサイズ</label>
+        <input type="number" name="batch_size" value="2" min="1" max="32">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>WAVファイル（複数選択可）</label>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('wav-input').click()">
+        <div>📂 クリックまたはドラッグ&ドロップ</div>
+        <p>.wav ファイルを選択してください</p>
+        <input type="file" id="wav-input" name="wav_files" accept=".wav,.WAV" multiple required>
+      </div>
+      <div id="file-list"></div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">学習を開始</button>
+      <a href="/" class="btn btn-secondary">キャンセル</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  const input = document.getElementById('wav-input');
+  const zone  = document.getElementById('drop-zone');
+  const list  = document.getElementById('file-list');
+
+  input.addEventListener('change', updateList);
+
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('active'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('active'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('active');
+    input.files = e.dataTransfer.files;
+    updateList();
+  });
+
+  function updateList() {
+    const files = Array.from(input.files);
+    list.innerHTML = files.length
+      ? `<strong>${files.length} ファイル選択済み</strong><br>` +
+        files.map(f => `${f.name} (${(f.size/1024).toFixed(0)} KB)`).join('<br>')
+      : '';
+  }
+</script>
+{% endblock %}

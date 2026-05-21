@@ -1,0 +1,61 @@
+from datetime import datetime
+from sqlalchemy.orm import Session
+
+from app.models import Job
+
+
+def create_job(db: Session, model_name: str, wav_count: int,
+               epochs: int = 300, batch_size: int = 2) -> Job:
+    job = Job(
+        model_name=model_name,
+        wav_count=wav_count,
+        epochs=epochs,
+        batch_size=batch_size,
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+def get_job(db: Session, job_id: int) -> Job | None:
+    return db.get(Job, job_id)
+
+
+def get_jobs(db: Session, limit: int = 100) -> list[Job]:
+    return db.query(Job).order_by(Job.created_at.desc()).limit(limit).all()
+
+
+def update_status(db: Session, job: Job, status: str) -> Job:
+    job.status = status
+    if status not in ("pending", "completed", "failed", "cancelled") and job.started_at is None:
+        job.started_at = datetime.utcnow()
+    if status in ("completed", "failed", "cancelled"):
+        job.completed_at = datetime.utcnow()
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+def append_log(db: Session, job: Job, text: str) -> None:
+    job.logs = (job.logs or "") + text
+    db.commit()
+
+
+def set_error(db: Session, job: Job, error: str) -> None:
+    job.error = error
+    db.commit()
+
+
+def set_mos(db: Session, job: Job, score: float) -> None:
+    job.mos_score = score
+    db.commit()
+
+
+def cancel_job(db: Session, job: Job) -> Job:
+    if job.status == "pending":
+        job.status = "cancelled"
+        job.completed_at = datetime.utcnow()
+        db.commit()
+        db.refresh(job)
+    return job

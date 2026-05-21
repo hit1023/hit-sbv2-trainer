@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}ジョブ一覧 - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+  .docker-status {
+    font-size: 0.85rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 6px;
+    background: {{ '#0a2a0a' if docker_ok else '#2a0a0a' }};
+    color: {{ '#66bb6a' if docker_ok else '#ef5350' }};
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #222;
+    font-size: 0.9rem;
+  }
+  th { color: #888; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr:hover td { background: #161616; }
+  .empty { text-align: center; color: #555; padding: 3rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 style="font-size:1.3rem; color:#aaa;">ジョブ一覧</h2>
+  <div style="display:flex; gap:1rem; align-items:center;">
+    <span class="docker-status">
+      {{ '✓ GPU server 接続中' if docker_ok else '✗ GPU server 未接続' }}
+    </span>
+    <a href="/jobs/new" class="btn btn-primary">+ 新規ジョブ</a>
+  </div>
+</div>
+
+{% if jobs %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>モデル名</th>
+      <th>ステータス</th>
+      <th>WAV数</th>
+      <th>MOS</th>
+      <th>作成日時</th>
+      <th>完了日時</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td><a href="/jobs/{{ job.id }}">{{ job.id }}</a></td>
+      <td><a href="/jobs/{{ job.id }}"><strong>{{ job.model_name }}</strong></a></td>
+      <td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
+      <td>{{ job.wav_count }}</td>
+      <td>{{ '%.3f' % job.mos_score if job.mos_score else '-' }}</td>
+      <td style="color:#666; font-size:0.8rem;">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td style="color:#666; font-size:0.8rem;">
+        {{ job.completed_at.strftime('%Y-%m-%d %H:%M') if job.completed_at else '-' }}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <p>まだジョブがありません。</p>
+  <br>
+  <a href="/jobs/new" class="btn btn-primary">最初のジョブを作成</a>
+</div>
+{% endif %}
+{% endblock %}

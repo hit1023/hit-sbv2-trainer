@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Job #{{ job.id }} - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .job-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .job-title { font-size: 1.4rem; color: #e0e0e0; }
+  .job-title small { font-size: 0.85rem; color: #555; display: block; margin-top: 0.2rem; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+  }
+  .meta-item {
+    background: #161616;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+  .meta-item .label { font-size: 0.75rem; color: #666; margin-bottom: 0.2rem; }
+  .meta-item .value { font-size: 1rem; color: #ddd; font-weight: 600; }
+  .log-box {
+    background: #0c0c0c;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    font-family: monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: #b0b0b0;
+    max-height: 500px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .error-box {
+    background: #1a0505;
+    border: 1px solid #5a1010;
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: monospace;
+    font-size: 0.82rem;
+    color: #ef9a9a;
+    white-space: pre-wrap;
+    margin-bottom: 1.5rem;
+  }
+  .progress-steps {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .step {
+    padding: 0.3rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    background: #1a1a1a;
+    color: #444;
+    border: 1px solid #222;
+  }
+  .step.active  { background: #1a1a40; color: #9fa8da; border-color: #4a4a80; }
+  .step.done    { background: #0a2a0a; color: #81c784; border-color: #2a5a2a; }
+  .step.failed  { background: #2a0a0a; color: #ef5350; border-color: #5a1010; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set steps = ['uploading','slicing','transcribing','preprocessing','training','evaluating','completed'] %}
+{% set step_idx = steps.index(job.status) if job.status in steps else -1 %}
+
+<div class="job-header">
+  <div>
+    <div class="job-title">
+      {{ job.model_name }}
+      <small>Job #{{ job.id }}</small>
+    </div>
+  </div>
+  <div style="display:flex; gap:0.8rem; align-items:center;">
+    <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
+    {% if job.status == 'pending' %}
+    <form method="post" action="/jobs/{{ job.id }}/cancel" style="margin:0;">
+      <button type="submit" class="btn btn-danger" onclick="return confirm('キャンセルしますか？')">
+        キャンセル
+      </button>
+    </form>
+    {% endif %}
+    <a href="/" class="btn btn-secondary">← 一覧</a>
+  </div>
+</div>
+
+<!-- ステップ表示 -->
+<div class="progress-steps">
+  {% for s in steps %}
+    {% if job.status == 'failed' and loop.index0 == step_idx %}
+      <div class="step failed">{{ s }}</div>
+    {% elif loop.index0 < step_idx or job.status == 'completed' %}
+      <div class="step done">✓ {{ s }}</div>
+    {% elif loop.index0 == step_idx %}
+      <div class="step active">▶ {{ s }}</div>
+    {% else %}
+      <div class="step">{{ s }}</div>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<!-- メタ情報 -->
+<div class="meta-grid">
+  <div class="meta-item">
+    <div class="label">WAVファイル数</div>
+    <div class="value">{{ job.wav_count }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="label">エポック数</div>
+    <div class="value">{{ job.epochs }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="label">バッチサイズ</div>
+    <div class="value">{{ job.batch_size }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="label">MOS スコア</div>
+    <div class="value">{{ '%.3f' % job.mos_score if job.mos_score else '-' }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="label">作成</div>
+    <div class="value" style="font-size:0.85rem;">{{ job.created_at.strftime('%m/%d %H:%M') }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="label">完了</div>
+    <div class="value" style="font-size:0.85rem;">
+      {{ job.completed_at.strftime('%m/%d %H:%M') if job.completed_at else '-' }}
+    </div>
+  </div>
+</div>
+
+<!-- エラー表示 -->
+{% if job.error %}
+<div class="error-box">{{ job.error }}</div>
+{% endif %}
+
+<!-- ログ -->
+<div style="margin-bottom:0.5rem; color:#666; font-size:0.85rem;">ログ</div>
+<div class="log-box" id="log-box">{{ job.logs }}</div>
+
+<script>
+  const logBox = document.getElementById('log-box');
+  const status = "{{ job.status }}";
+  const jobId  = {{ job.id }};
+
+  // 最下部にスクロール
+  logBox.scrollTop = logBox.scrollHeight;
+
+  // 実行中のみSSEでリアルタイム更新
+  if (!['completed', 'failed', 'cancelled'].includes(status)) {
+    const es = new EventSource(`/jobs/${jobId}/stream`);
+    es.onmessage = e => {
+      if (e.data === '__DONE__') {
+        es.close();
+        location.reload();
+        return;
+      }
+      logBox.innerHTML += e.data;
+      logBox.scrollTop = logBox.scrollHeight;
+    };
+    es.onerror = () => es.close();
+  }
+</script>
+{% endblock %}

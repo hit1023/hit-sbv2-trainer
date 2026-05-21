@@ -1,0 +1,27 @@
+from datetime import datetime
+from sqlalchemy import Integer, String, Text, Float, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    model_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(50), default="pending")
+    # pending / uploading / slicing / transcribing / preprocessing
+    # training / evaluating / completed / failed / cancelled
+
+    logs: Mapped[str] = mapped_column(Text, default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    mos_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    wav_count: Mapped[int] = mapped_column(Integer, default=0)
+    epochs: Mapped[int] = mapped_column(Integer, default=300)
+    batch_size: Mapped[int] = mapped_column(Integer, default=2)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

@@ -1,0 +1,124 @@
+"""
+バックグラウンドWorkerスレッド。
+5秒ごとにDBをポーリングし、pendingジョブを1件ずつ処理する。
+"""
+import threading
+import time
+import traceback
+from pathlib import Path
+
+from app import crud, notifier, pipeline, trainer
+from app.config import settings
+from app.database import SessionLocal
+
+_stop_event = threading.Event()
+
+
+def _process_job(job_id: int) -> None:
+    db = SessionLocal()
+    try:
+        job = crud.get_job(db, job_id)
+        if job is None:
+            return
+
+        def log(text: str) -> None:
+            crud.append_log(db, job, text)
+
+        notifier.notify_started(job.id, job.model_name)
+        upload_dir = Path(settings.UPLOAD_DIR) / str(job.id)
+
+        # --- 1. ファイル転送 ---
+        crud.update_status(db, job, "uploading")
+        log("[step 1/6] WAVファイルをコンテナへ転送中...\n")
+        wav_paths = list(upload_dir.glob("*.wav")) + list(upload_dir.glob("*.WAV"))
+        if not wav_paths:
+            raise RuntimeError("WAVファイルが見つかりません")
+        trainer.upload_wavs(job.id, job.model_name, wav_paths)
+        log(f"  → {len(wav_paths)} ファイル転送完了\n")
+
+        # --- 2. VADスライス ---
+        crud.update_status(db, job, "slicing")
+        log("[step 2/6] VADスライス中...\n")
+        code = pipeline.slice_audio(job.model_name, log)
+        if code != 0:
+            raise RuntimeError(f"slice_audio failed (exit {code})")
+
+        # --- 3. Whisper文字起こし ---
+        crud.update_status(db, job, "transcribing")
+        log("[step 3/6] Whisper文字起こし中...\n")
+        code = pipeline.transcribe(job.model_name, log)
+        if code != 0:
+            raise RuntimeError(f"transcribe failed (exit {code})")
+
+        # --- 4. 前処理 ---
+        crud.update_status(db, job, "preprocessing")
+        log("[step 4/6] 前処理中 (preprocess_all)...\n")
+        code = pipeline.preprocess(job.model_name, log)
+        if code != 0:
+            raise RuntimeError(f"preprocess failed (exit {code})")
+
+        # --- 5. 学習 ---
+        crud.update_status(db, job, "training")
+        log(f"[step 5/6] 学習中 (epochs={job.epochs}, batch={job.batch_size})...\n")
+        code = pipeline.train(job.model_name, job.epochs, job.batch_size, log)
+        if code != 0:
+            raise RuntimeError(f"train failed (exit {code})")
+
+        # --- 6. MOS評価 ---
+        crud.update_status(db, job, "evaluating")
+        log("[step 6/6] MOS評価中...\n")
+        mos = pipeline.evaluate_mos(job.model_name, log)
+        if mos is not None:
+            crud.set_mos(db, job, mos)
+            log(f"  → MOS score: {mos:.4f}\n")
+
+        # --- 完了 ---
+        pipeline.cleanup(job.model_name, log)
+        crud.update_status(db, job, "completed")
+        log("[done] 学習パイプライン完了\n")
+        notifier.notify_completed(job.id, job.model_name, mos)
+
+    except Exception as e:
+        err = traceback.format_exc()
+        db2 = SessionLocal()
+        try:
+            job2 = crud.get_job(db2, job_id)
+            if job2:
+                crud.set_error(db2, job2, err)
+                crud.update_status(db2, job2, "failed")
+                notifier.notify_failed(job2.id, job2.model_name, str(e))
+        finally:
+            db2.close()
+    finally:
+        db.close()
+        # アップロードファイルを削除
+        import shutil
+        upload_dir = Path(settings.UPLOAD_DIR) / str(job_id)
+        if upload_dir.exists():
+            shutil.rmtree(upload_dir, ignore_errors=True)
+
+
+def _worker_loop() -> None:
+    while not _stop_event.is_set():
+        db = SessionLocal()
+        try:
+            jobs = crud.get_jobs(db, limit=1000)
+            pending = [j for j in jobs if j.status == "pending"]
+            if pending:
+                job = pending[-1]  # 最も古いものから処理
+                _process_job(job.id)
+        except Exception:
+            pass
+        finally:
+            db.close()
+        _stop_event.wait(timeout=5)
+
+
+def start() -> threading.Thread:
+    t = threading.Thread(target=_worker_loop, daemon=True, name="sbv2-worker")
+    t.start()
+    return t
+
+
+def stop() -> None:
+    _stop_event.set()
