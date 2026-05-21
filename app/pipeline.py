@@ -58,6 +58,7 @@ def train(model_name: str, log: LogCallback) -> int:
     return _run([
         "python", "train_ms_jp_extra.py",
         "-m", model_name,
+        "-c", f"Data/{model_name}/config.json",
     ], log)
 
 
