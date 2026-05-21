@@ -158,12 +158,31 @@
   // 最下部にスクロール
   logBox.scrollTop = logBox.scrollHeight;
 
-  // 実行中のみSSEでリアルタイム更新
-  if (!['completed', 'failed', 'cancelled'].includes(status)) {
+  const TERMINAL = ['completed', 'failed', 'cancelled'];
+
+  if (!TERMINAL.includes(status)) {
+    // ステータスが変わったらページをリロード（ステップ表示を更新）
+    let currentStatus = status;
+    const pollStatus = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/jobs/${jobId}/status`);
+        const data = await res.json();
+        if (data.status !== currentStatus) {
+          currentStatus = data.status;
+          location.reload();
+        }
+        if (TERMINAL.includes(data.status)) {
+          clearInterval(pollStatus);
+        }
+      } catch(_) {}
+    }, 3000);
+
+    // SSEでログをリアルタイム更新
     const es = new EventSource(`/jobs/${jobId}/stream`);
     es.onmessage = e => {
       if (e.data === '__DONE__') {
         es.close();
+        clearInterval(pollStatus);
         location.reload();
         return;
       }

@@ -131,6 +131,15 @@ def cancel_job(job_id: int, db: Session = Depends(get_db)):
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
+# ── ジョブステータスAPI（ポーリング用） ───────────────────────────────────
+@app.get("/api/jobs/{job_id}/status")
+def job_status_api(job_id: int, db: Session = Depends(get_db)):
+    job = crud.get_job(db, job_id)
+    if job is None:
+        raise HTTPException(status_code=404)
+    return {"status": job.status}
+
+
 # ── ヘルスチェック ────────────────────────────────────────────────────────
 @app.get("/health")
 def health():
