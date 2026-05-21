@@ -140,6 +140,12 @@ def job_status_api(job_id: int, db: Session = Depends(get_db)):
     return {"status": job.status}
 
 
+# ── AIVM変換ページ ────────────────────────────────────────────────────────────
+@app.get("/convert", response_class=HTMLResponse)
+def convert_page(request: Request):
+    return templates.TemplateResponse("convert.html", {"request": request})
+
+
 # ── ヘルスチェック ────────────────────────────────────────────────────────
 @app.get("/health")
 def health():
