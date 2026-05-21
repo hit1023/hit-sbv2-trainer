@@ -29,7 +29,7 @@ def upload_wavs(job_id: int, model_name: str, wav_paths: list[Path]) -> None:
 
     client = get_client()
     container = get_container(client)
-    dest = f"/app/Data/{model_name}/raw"
+    dest = f"/app/Data/{model_name}/inputs"
     container.exec_run(f"mkdir -p {dest}")
     container.put_archive(dest, buf)
 

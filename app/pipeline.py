@@ -1,154 +1,87 @@
 """
 学習パイプライン各ステップ。
-各ステップは trainer.exec_stream() を呼び、ログをcallbackで返す。
+SBV2の各スクリプトをCLIとして exec_stream() で呼び出す。
 """
 from typing import Callable
 
 from app import trainer
 
-
 LogCallback = Callable[[str], None]
 
 
-def slice_audio(model_name: str, log: LogCallback) -> int:
-    """Silero VAD でスライス（2〜12秒）"""
-    cmd = [
-        "python", "-c",
-        f"""
-import sys
-sys.path.insert(0, '/app')
-from slice import slice_audio
-slice_audio(
-    model_name='{model_name}',
-    min_sec=2, max_sec=12,
-    input_dir='/app/Data/{model_name}/raw',
-    output_dir='/app/Data/{model_name}/raw',
-)
-print('slice done')
-"""
-    ]
+def _run(cmd: list[str], log: LogCallback) -> int:
+    """exec_stream を消費してログを流し、exit_code を返す"""
     gen = trainer.exec_stream(cmd)
-    exit_code = 0
     try:
         while True:
-            chunk = next(gen)
-            log(chunk)
+            log(next(gen))
     except StopIteration as e:
-        exit_code = e.value if e.value is not None else 0
-    return exit_code
+        return e.value if e.value is not None else 0
+
+
+def slice_audio(model_name: str, log: LogCallback) -> int:
+    """Silero VAD でスライス（inputs/ → raw/）"""
+    return _run([
+        "python", "slice.py",
+        "--model_name", model_name,
+        "--input_dir", f"/app/Data/{model_name}/inputs",
+        "--min_sec", "2",
+        "--max_sec", "12",
+    ], log)
 
 
 def transcribe(model_name: str, log: LogCallback) -> int:
-    """Whisper で文字起こし"""
-    cmd = [
-        "python", "-c",
-        f"""
-import sys
-sys.path.insert(0, '/app')
-from transcribe import transcribe
-transcribe(
-    model_name='{model_name}',
-    whisper_model='small',
-    use_extra_info=False,
-)
-print('transcribe done')
-"""
-    ]
-    gen = trainer.exec_stream(cmd)
-    exit_code = 0
-    try:
-        while True:
-            chunk = next(gen)
-            log(chunk)
-    except StopIteration as e:
-        exit_code = e.value if e.value is not None else 0
-    return exit_code
-
-
-def preprocess(model_name: str, log: LogCallback) -> int:
-    """preprocess_all() で前処理（特徴量抽出）"""
-    cmd = [
-        "python", "-c",
-        f"""
-import sys
-sys.path.insert(0, '/app')
-from preprocess import preprocess_all
-preprocess_all(
-    model_name='{model_name}',
-    use_jp_extra=True,
-    num_processes=2,
-)
-print('preprocess done')
-"""
-    ]
-    gen = trainer.exec_stream(cmd)
-    exit_code = 0
-    try:
-        while True:
-            chunk = next(gen)
-            log(chunk)
-    except StopIteration as e:
-        exit_code = e.value if e.value is not None else 0
-    return exit_code
-
-
-def train(model_name: str, epochs: int, batch_size: int, log: LogCallback) -> int:
-    """JP Extra モデルで学習"""
-    cmd = [
-        "python", "train_ms_jp_extra.py",
+    """Whisper で文字起こし（raw/ のファイルを対象）"""
+    return _run([
+        "python", "transcribe.py",
         "--model_name", model_name,
-        "--epochs", str(epochs),
+        "--model", "small",
+        "--language", "ja",
+    ], log)
+
+
+def preprocess(model_name: str, epochs: int, batch_size: int, log: LogCallback) -> int:
+    """前処理＋学習設定ファイル生成（config.json）"""
+    return _run([
+        "python", "preprocess_all.py",
+        "--model_name", model_name,
         "--batch_size", str(batch_size),
-    ]
-    gen = trainer.exec_stream(cmd)
-    exit_code = 0
-    try:
-        while True:
-            chunk = next(gen)
-            log(chunk)
-    except StopIteration as e:
-        exit_code = e.value if e.value is not None else 0
-    return exit_code
+        "--epochs", str(epochs),
+        "--use_jp_extra",
+    ], log)
+
+
+def train(model_name: str, log: LogCallback) -> int:
+    """JP Extra モデルで学習（config は preprocess_all が生成済み）"""
+    return _run([
+        "python", "train_ms_jp_extra.py",
+        "-m", model_name,
+    ], log)
 
 
 def evaluate_mos(model_name: str, log: LogCallback) -> float | None:
     """speech_mos.py で MOS スコア評価"""
     scores: list[float] = []
 
-    cmd = [
-        "python", "-c",
-        f"""
-import sys
-sys.path.insert(0, '/app')
-from speech_mos import calc_mos
-score = calc_mos(model_name='{model_name}')
-print(f'MOS_SCORE={{score:.4f}}')
-"""
-    ]
-    gen = trainer.exec_stream(cmd)
-    try:
-        while True:
-            chunk = next(gen)
-            log(chunk)
-            for line in chunk.splitlines():
-                if line.startswith("MOS_SCORE="):
-                    try:
-                        scores.append(float(line.split("=")[1]))
-                    except ValueError:
-                        pass
-    except StopIteration:
-        pass
+    def log_and_capture(chunk: str) -> None:
+        log(chunk)
+        for line in chunk.splitlines():
+            if "MOS_SCORE=" in line:
+                try:
+                    scores.append(float(line.split("MOS_SCORE=")[1].strip()))
+                except ValueError:
+                    pass
+
+    _run([
+        "python", "speech_mos.py",
+        "--model_name", model_name,
+        "--device", "cuda",
+    ], log_and_capture)
 
     return scores[-1] if scores else None
 
 
 def cleanup(model_name: str, log: LogCallback) -> None:
-    """学習に使った一時データをクリーンアップ"""
-    cmd = ["rm", "-rf", f"/app/Data/{model_name}/raw"]
-    gen = trainer.exec_stream(cmd)
-    try:
-        while True:
-            log(next(gen))
-    except StopIteration:
-        pass
-    log(f"[cleanup] /app/Data/{model_name}/raw を削除しました\n")
+    """学習に使った inputs/ をクリーンアップ"""
+    _run(["rm", "-rf", f"/app/Data/{model_name}/inputs"], log)
+    log(f"[cleanup] /app/Data/{model_name}/inputs を削除しました\n")

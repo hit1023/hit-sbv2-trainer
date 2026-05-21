@@ -52,15 +52,15 @@ def _process_job(job_id: int) -> None:
 
         # --- 4. 前処理 ---
         crud.update_status(db, job, "preprocessing")
-        log("[step 4/6] 前処理中 (preprocess_all)...\n")
-        code = pipeline.preprocess(job.model_name, log)
+        log(f"[step 4/6] 前処理中 (epochs={job.epochs}, batch={job.batch_size})...\n")
+        code = pipeline.preprocess(job.model_name, job.epochs, job.batch_size, log)
         if code != 0:
             raise RuntimeError(f"preprocess failed (exit {code})")
 
         # --- 5. 学習 ---
         crud.update_status(db, job, "training")
-        log(f"[step 5/6] 学習中 (epochs={job.epochs}, batch={job.batch_size})...\n")
-        code = pipeline.train(job.model_name, job.epochs, job.batch_size, log)
+        log("[step 5/6] 学習中...\n")
+        code = pipeline.train(job.model_name, log)
         if code != 0:
             raise RuntimeError(f"train failed (exit {code})")
 
