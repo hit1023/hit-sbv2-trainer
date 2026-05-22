@@ -177,6 +177,104 @@
   }
   .dl-btn:hover { background: rgba(74,222,128,0.2); }
 
+  /* クッキー設定 */
+  .cookie-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.2rem 1.6rem;
+    margin-bottom: 1rem;
+  }
+  .cookie-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    gap: 0.8rem;
+  }
+  .cookie-summary-left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .cookie-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .cookie-dot.ok  { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .cookie-dot.ng  { background: var(--text-muted); }
+  .cookie-toggle-btn {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .cookie-body {
+    display: none;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .cookie-body.open { display: block; }
+  .cookie-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+    line-height: 1.6;
+  }
+  .cookie-hint a { color: var(--info); }
+  .cookie-file-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+  }
+  .cookie-file-label {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: border-color 0.15s;
+  }
+  .cookie-file-label:hover { border-color: var(--primary); }
+  .cookie-upload-btn {
+    padding: 0.5rem 1rem;
+    background: var(--grad);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .cookie-upload-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .cookie-del-btn {
+    padding: 0.5rem 0.75rem;
+    background: var(--danger-bg);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 8px;
+    color: var(--danger);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+  }
+  .cookie-del-btn.show { display: inline-block; }
+  .cookie-status-msg { font-size: 0.78rem; margin-top: 0.5rem; }
+  .cookie-status-msg.ok    { color: var(--success); }
+  .cookie-status-msg.error { color: var(--danger); }
+
   /* 履歴 */
   .history-card {
     display: none;
@@ -260,6 +358,38 @@
     <button id="start-btn" onclick="startJob()">変換ジョブを開始</button>
   </div>
 
+  <!-- クッキー設定 -->
+  <div class="cookie-card" id="cookie-card">
+    <div class="cookie-summary">
+      <div class="cookie-summary-left">
+        <span class="cookie-dot ng" id="cookie-dot"></span>
+        <span id="cookie-label">YouTube クッキー未設定（ボット検出が出る場合は設定してください）</span>
+      </div>
+      <button class="cookie-toggle-btn" onclick="toggleCookiePanel()">▼ 設定</button>
+    </div>
+    <div class="cookie-body" id="cookie-body">
+      <div class="cookie-hint">
+        YouTube のボット検出を回避するには、ブラウザからエクスポートした
+        <code>cookies.txt</code>（Netscape形式）をアップロードしてください。<br>
+        Chrome 拡張:
+        <a href="https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc" target="_blank">Get cookies.txt LOCALLY</a>
+        → YouTube にログイン後、エクスポート
+      </div>
+      <div class="cookie-file-row">
+        <label class="cookie-file-label" id="cookie-file-label" for="cookie-file-input">
+          ファイルを選択...
+        </label>
+        <input type="file" id="cookie-file-input" accept=".txt" style="display:none"
+               onchange="onCookieFileChange()">
+        <button class="cookie-upload-btn" id="cookie-upload-btn"
+                onclick="uploadCookies()" disabled>アップロード</button>
+        <button class="cookie-del-btn" id="cookie-del-btn"
+                onclick="deleteCookies()">🗑 削除</button>
+      </div>
+      <div class="cookie-status-msg" id="cookie-status-msg"></div>
+    </div>
+  </div>
+
   <!-- ジョブステータス -->
   <div class="job-status-card" id="job-card">
     <div class="status-header">
@@ -285,6 +415,79 @@
   const jobHistory = [];
   let currentJobId = null;
   let pollTimer = null;
+
+  // ── クッキー設定 ──────────────────────────────────────────────────────
+  function toggleCookiePanel() {
+    const body = document.getElementById('cookie-body');
+    body.classList.toggle('open');
+  }
+
+  async function loadCookieStatus() {
+    try {
+      const res = await fetch('/api/youtube/cookies/status');
+      const data = await res.json();
+      const dot   = document.getElementById('cookie-dot');
+      const label = document.getElementById('cookie-label');
+      const delBtn = document.getElementById('cookie-del-btn');
+      if (data.exists) {
+        dot.className = 'cookie-dot ok';
+        label.textContent = `YouTube クッキー設定済み（${data.updated_at} 更新）`;
+        delBtn.classList.add('show');
+      } else {
+        dot.className = 'cookie-dot ng';
+        label.textContent = 'YouTube クッキー未設定（ボット検出が出る場合は設定してください）';
+        delBtn.classList.remove('show');
+      }
+    } catch(_) {}
+  }
+
+  function onCookieFileChange() {
+    const input = document.getElementById('cookie-file-input');
+    const lbl   = document.getElementById('cookie-file-label');
+    const btn   = document.getElementById('cookie-upload-btn');
+    if (input.files.length > 0) {
+      lbl.textContent = input.files[0].name;
+      btn.disabled = false;
+    }
+  }
+
+  async function uploadCookies() {
+    const input = document.getElementById('cookie-file-input');
+    if (!input.files.length) return;
+    const btn = document.getElementById('cookie-upload-btn');
+    const msg = document.getElementById('cookie-status-msg');
+    btn.disabled = true;
+    btn.textContent = '送信中...';
+    const form = new FormData();
+    form.append('file', input.files[0]);
+    try {
+      const res = await fetch('/api/youtube/cookies', { method: 'POST', body: form });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.detail); }
+      msg.textContent = '✓ アップロード完了';
+      msg.className = 'cookie-status-msg ok';
+      await loadCookieStatus();
+    } catch(e) {
+      msg.textContent = '✗ ' + e.message;
+      msg.className = 'cookie-status-msg error';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'アップロード';
+    }
+  }
+
+  async function deleteCookies() {
+    if (!confirm('cookies.txt を削除しますか？')) return;
+    const msg = document.getElementById('cookie-status-msg');
+    try {
+      await fetch('/api/youtube/cookies', { method: 'DELETE' });
+      msg.textContent = '削除しました';
+      msg.className = 'cookie-status-msg ok';
+      await loadCookieStatus();
+    } catch(e) {
+      msg.textContent = '✗ ' + e.message;
+      msg.className = 'cookie-status-msg error';
+    }
+  }
 
   async function startJob() {
     const url = document.getElementById('url-input').value.trim();
@@ -386,5 +589,8 @@
       </div>
     `).join('');
   }
+
+  // 初期化
+  loadCookieStatus();
 </script>
 {% endblock %}

@@ -25,6 +25,7 @@ _merge_tasks: dict[str, dict] = {}
 _yt_jobs: dict[str, dict] = {}
 _yt_executor = ThreadPoolExecutor(max_workers=2)
 _YT_DOWNLOAD_DIR = Path("/tmp/yt_downloads")
+_YT_COOKIES_PATH = Path(settings.UPLOAD_DIR).parent / "yt_cookies.txt"
 
 # DB初期化
 Base.metadata.create_all(bind=engine)
@@ -351,18 +352,22 @@ async def create_yt_job(request: Request):
     def _run():
         _yt_jobs[job_id]["status"] = "running"
         try:
+            cmd = [
+                "yt-dlp",
+                "--no-playlist",
+                "--extract-audio",
+                "--audio-format", "wav",
+                "--audio-quality", "0",
+                "--postprocessor-args",
+                f"ffmpeg:-ar {sample_rate} -ac {channels}",
+                "--output", out_tmpl,
+            ]
+            # cookies.txt があれば使用（ボット検出回避）
+            if _YT_COOKIES_PATH.exists():
+                cmd += ["--cookies", str(_YT_COOKIES_PATH)]
+            cmd.append(url)
             result = subprocess.run(
-                [
-                    "yt-dlp",
-                    "--no-playlist",
-                    "--extract-audio",
-                    "--audio-format", "wav",
-                    "--audio-quality", "0",
-                    "--postprocessor-args",
-                    f"ffmpeg:-ar {sample_rate} -ac {channels}",
-                    "--output", out_tmpl,
-                    url,
-                ],
+                cmd,
                 capture_output=True,
                 text=True,
                 timeout=1800,
@@ -393,6 +398,39 @@ def get_yt_job(job_id: str):
         "status": job["status"],
         "error": job.get("error"),
     })
+
+
+# ── YouTube cookies.txt アップロード ──────────────────────────────────────
+@app.post("/api/youtube/cookies")
+async def upload_yt_cookies(file: UploadFile = File(...)):
+    """Netscape形式の cookies.txt をアップロードして保存"""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="ファイルを選択してください")
+    _YT_COOKIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with _YT_COOKIES_PATH.open("wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return JSONResponse({"ok": True, "path": str(_YT_COOKIES_PATH)})
+
+
+@app.get("/api/youtube/cookies/status")
+def yt_cookies_status():
+    """cookies.txt の存在を確認"""
+    exists = _YT_COOKIES_PATH.exists()
+    mtime = None
+    if exists:
+        import datetime
+        mtime = datetime.datetime.fromtimestamp(
+            _YT_COOKIES_PATH.stat().st_mtime
+        ).strftime("%Y-%m-%d %H:%M")
+    return JSONResponse({"exists": exists, "updated_at": mtime})
+
+
+@app.delete("/api/youtube/cookies")
+def delete_yt_cookies():
+    """cookies.txt を削除"""
+    if _YT_COOKIES_PATH.exists():
+        _YT_COOKIES_PATH.unlink()
+    return JSONResponse({"ok": True})
 
 
 # ── YouTube WAV ダウンロード ───────────────────────────────────────────────
