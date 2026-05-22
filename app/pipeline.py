@@ -60,14 +60,37 @@ def setup_pretrained_dir(log: LogCallback) -> int:
 
 
 def preprocess(model_name: str, epochs: int, batch_size: int, log: LogCallback) -> int:
-    """前処理＋学習設定ファイル生成（config.json）"""
-    return _run([
+    """前処理＋学習設定ファイル生成（config.json）
+
+    --yomi_error skip:
+      Whisper の文字起こしで辞書にない文字（中国語文字など）が1件含まれていても
+      その行だけ読み飛ばして残りで学習を継続する。
+      （デフォルトの raise だと1文字のミスでジョブ全体が失敗する）
+    """
+    error_seen: list[bool] = [False]
+    original_log = log
+
+    def log_and_detect(text: str) -> None:
+        # preprocess_all が内部エラーをキャッチして exit 0 で終わるケースを検知
+        # "preprocessing text failed" = preprocess_text.py が非ゼロ終了した場合のみ
+        # （--yomi_error skip の場合は skip メッセージが出るだけでこれは出ない）
+        if "preprocessing text failed" in text:
+            error_seen[0] = True
+        original_log(text)
+
+    code = _run([
         "python", "preprocess_all.py",
         "--model_name", model_name,
         "--batch_size", str(batch_size),
         "--epochs", str(epochs),
         "--use_jp_extra",
-    ], log)
+        "--yomi_error", "skip",   # 読み辞書にない文字は行をスキップ（raiseしない）
+    ], log_and_detect)
+
+    # preprocess_all が exit 0 で終わっても内部エラーがあれば失敗扱い
+    if error_seen[0]:
+        return 1
+    return code
 
 
 def train(model_name: str, log: LogCallback) -> int:
