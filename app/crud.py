@@ -27,6 +27,22 @@ def get_jobs(db: Session, limit: int = 100) -> list[Job]:
     return db.query(Job).order_by(Job.created_at.desc()).limit(limit).all()
 
 
+# 実行中・待機中とみなすステータス（この状態のジョブと同名ジョブは登録不可）
+ACTIVE_STATUSES = (
+    "pending", "uploading", "slicing", "transcribing",
+    "waiting_edit", "resuming", "preprocessing", "training", "evaluating",
+)
+
+
+def get_active_job_by_model(db: Session, model_name: str) -> Job | None:
+    """同名のアクティブジョブが存在するか確認"""
+    return (
+        db.query(Job)
+        .filter(Job.model_name == model_name, Job.status.in_(ACTIVE_STATUSES))
+        .first()
+    )
+
+
 def update_status(db: Session, job: Job, status: str) -> Job:
     job.status = status
     if status not in ("pending", "completed", "failed", "cancelled") and job.started_at is None:

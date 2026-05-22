@@ -51,8 +51,8 @@ def index(request: Request, db: Session = Depends(get_db)):
 
 # ── 新規ジョブ作成フォーム ────────────────────────────────────────────────
 @app.get("/jobs/new", response_class=HTMLResponse)
-def new_job_form(request: Request):
-    return templates.TemplateResponse("new_job.html", {"request": request})
+def new_job_form(request: Request, error: str = ""):
+    return templates.TemplateResponse("new_job.html", {"request": request, "error": error})
 
 
 @app.post("/jobs/new")
@@ -71,6 +71,14 @@ async def create_job(
         raise HTTPException(status_code=400, detail="WAVファイルを選択してください")
     if mode not in ("full", "review"):
         mode = "full"
+
+    # 同名のアクティブジョブが存在する場合は登録拒否（データ混在防止）
+    existing = crud.get_active_job_by_model(db, model_name.strip())
+    if existing:
+        return RedirectResponse(
+            f"/jobs/new?error={model_name.strip()} は現在 Job+%23{existing.id} で処理中です。完了後に登録してください。",
+            status_code=303,
+        )
 
     # DBにジョブ作成
     job = crud.create_job(
