@@ -21,6 +21,8 @@ class Job(Base):
     wav_count: Mapped[int] = mapped_column(Integer, default=0)
     epochs: Mapped[int] = mapped_column(Integer, default=300)
     batch_size: Mapped[int] = mapped_column(Integer, default=2)
+    mode: Mapped[str] = mapped_column(String(20), default="full")
+    # mode: "full" = 一気通貫 / "review" = 文字起こし後にesd.listを確認・編集
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

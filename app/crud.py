@@ -5,12 +5,13 @@ from app.models import Job
 
 
 def create_job(db: Session, model_name: str, wav_count: int,
-               epochs: int = 300, batch_size: int = 2) -> Job:
+               epochs: int = 300, batch_size: int = 2, mode: str = "full") -> Job:
     job = Job(
         model_name=model_name,
         wav_count=wav_count,
         epochs=epochs,
         batch_size=batch_size,
+        mode=mode,
     )
     db.add(job)
     db.commit()
@@ -53,9 +54,18 @@ def set_mos(db: Session, job: Job, score: float) -> None:
 
 
 def cancel_job(db: Session, job: Job) -> Job:
-    if job.status == "pending":
+    if job.status in ("pending", "waiting_edit"):
         job.status = "cancelled"
         job.completed_at = datetime.utcnow()
+        db.commit()
+        db.refresh(job)
+    return job
+
+
+def resume_job(db: Session, job: Job) -> Job:
+    """waiting_edit → resuming に遷移（Workerが前処理から再開する）"""
+    if job.status == "waiting_edit":
+        job.status = "resuming"
         db.commit()
         db.refresh(job)
     return job

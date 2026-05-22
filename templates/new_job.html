@@ -42,6 +42,61 @@
   .row { display: flex; gap: 1rem; }
   .row .field { flex: 1; }
   .actions { margin-top: 1.5rem; display: flex; gap: 1rem; }
+
+  /* モード選択 */
+  .mode-selector {
+    margin-bottom: 1.4rem;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .mode-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid #222;
+  }
+  .mode-option:last-child { border-bottom: none; }
+  .mode-option:hover { background: #1c1c1c; }
+  .mode-option input[type=radio] { display: none; }
+  .mode-option .radio-dot {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #444;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s;
+  }
+  .mode-option.selected { background: #1a1a2a; }
+  .mode-option.selected .radio-dot {
+    border-color: #7c83fd;
+  }
+  .mode-option.selected .radio-dot::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: #7c83fd;
+    border-radius: 50%;
+  }
+  .mode-label { font-size: 0.95rem; color: #ddd; font-weight: 600; }
+  .mode-desc  { font-size: 0.8rem; color: #666; margin-top: 0.2rem; line-height: 1.5; }
+  .mode-badge {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+    font-weight: 600;
+  }
+  .mode-badge-rec  { background: #1a2a0a; color: #81c784; }
+  .mode-badge-edit { background: #2a1a00; color: #ffb74d; }
 </style>
 {% endblock %}
 
@@ -49,6 +104,7 @@
 <div class="form-card">
   <h2>新規学習ジョブ</h2>
   <form method="post" enctype="multipart/form-data" action="/jobs/new">
+    <input type="hidden" name="mode" id="mode-input" value="full">
 
     <div class="field">
       <label>モデル名（スピーカー名）</label>
@@ -76,20 +132,54 @@
       <div id="file-list"></div>
     </div>
 
+    <div class="field">
+      <label>学習モード</label>
+      <div class="mode-selector">
+        <label class="mode-option selected" id="opt-full" onclick="selectMode('full')">
+          <input type="radio" name="_mode_ui" value="full" checked>
+          <div class="radio-dot"></div>
+          <div>
+            <div class="mode-label">
+              一気通貫で学習
+              <span class="mode-badge mode-badge-rec">推奨</span>
+            </div>
+            <div class="mode-desc">
+              アップロード → VADスライス → 文字起こし → 前処理 → 学習 → MOS評価<br>
+              すべて自動で実行します。
+            </div>
+          </div>
+        </label>
+        <label class="mode-option" id="opt-review" onclick="selectMode('review')">
+          <input type="radio" name="_mode_ui" value="review">
+          <div class="radio-dot"></div>
+          <div>
+            <div class="mode-label">
+              文字起こし後に確認・編集
+              <span class="mode-badge mode-badge-edit">esd.list編集</span>
+            </div>
+            <div class="mode-desc">
+              文字起こし完了後に一時停止します。<br>
+              ブラウザ上で esd.list のテキストを確認・修正してから学習を再開できます。
+            </div>
+          </div>
+        </label>
+      </div>
+    </div>
+
     <div class="actions">
-      <button type="submit" class="btn btn-primary">学習を開始</button>
+      <button type="submit" class="btn btn-primary" id="submit-btn">▶ 学習を開始</button>
       <a href="/" class="btn btn-secondary">キャンセル</a>
     </div>
   </form>
 </div>
 
 <script>
+  // ── ファイルドロップゾーン ──
   const input = document.getElementById('wav-input');
   const zone  = document.getElementById('drop-zone');
   const list  = document.getElementById('file-list');
 
   input.addEventListener('change', updateList);
-
   zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('active'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('active'));
   zone.addEventListener('drop', e => {
@@ -105,6 +195,15 @@
       ? `<strong>${files.length} ファイル選択済み</strong><br>` +
         files.map(f => `${f.name} (${(f.size/1024).toFixed(0)} KB)`).join('<br>')
       : '';
+  }
+
+  // ── モード選択 ──
+  function selectMode(mode) {
+    document.getElementById('mode-input').value = mode;
+    document.getElementById('opt-full').classList.toggle('selected', mode === 'full');
+    document.getElementById('opt-review').classList.toggle('selected', mode === 'review');
+    const btn = document.getElementById('submit-btn');
+    btn.textContent = mode === 'review' ? '📝 文字起こし後に確認' : '▶ 学習を開始';
   }
 </script>
 {% endblock %}

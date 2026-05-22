@@ -59,6 +59,31 @@ def exec_stream(cmd: list[str]) -> Generator[str, None, int]:
     return inspect.get("ExitCode", -1)
 
 
+def read_esd_list(model_name: str) -> str:
+    """コンテナから Data/{model_name}/esd.list の内容を読み込む"""
+    client = get_client()
+    container = get_container(client)
+    result = container.exec_run(
+        ["cat", f"Data/{model_name}/esd.list"],
+        workdir="/app",
+    )
+    return result.output.decode("utf-8", errors="replace")
+
+
+def write_esd_list(model_name: str, content: str) -> None:
+    """esd.list の内容をコンテナへ書き込む（上書き）"""
+    buf = io.BytesIO()
+    data = content.encode("utf-8")
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        info = tarfile.TarInfo(name="esd.list")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+    buf.seek(0)
+    client = get_client()
+    container = get_container(client)
+    container.put_archive(f"/app/Data/{model_name}", buf.getvalue())
+
+
 def ping() -> bool:
     """Docker TCP接続確認"""
     try:

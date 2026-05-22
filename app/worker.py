@@ -1,6 +1,15 @@
 """
 バックグラウンドWorkerスレッド。
-5秒ごとにDBをポーリングし、pendingジョブを1件ずつ処理する。
+5秒ごとにDBをポーリングし、pending / resuming ジョブを1件ずつ処理する。
+
+ステータス遷移:
+  [full mode]
+    pending → uploading → slicing → transcribing → preprocessing → training → evaluating → completed
+
+  [review mode]
+    pending → uploading → slicing → transcribing → waiting_edit
+                                                         ↓ (ユーザーがesd.listを編集して再開)
+                                                      resuming → preprocessing → training → evaluating → completed
 """
 import threading
 import time
@@ -14,7 +23,11 @@ from app.database import SessionLocal
 _stop_event = threading.Event()
 
 
-def _process_job(job_id: int) -> None:
+def _process_job(job_id: int, from_step: int = 1) -> None:
+    """
+    from_step=1 : pending ジョブ（アップロードから全工程実行）
+    from_step=4 : resuming ジョブ（前処理から再開）
+    """
     db = SessionLocal()
     try:
         job = crud.get_job(db, job_id)
@@ -24,31 +37,49 @@ def _process_job(job_id: int) -> None:
         def log(text: str) -> None:
             crud.append_log(db, job, text)
 
-        notifier.notify_started(job.id, job.model_name)
-        upload_dir = Path(settings.UPLOAD_DIR) / str(job.id)
+        # ────────────────────────────────────────────────
+        # ステップ 1〜3: アップロード・スライス・文字起こし
+        # ────────────────────────────────────────────────
+        if from_step == 1:
+            notifier.notify_started(job.id, job.model_name)
+            upload_dir = Path(settings.UPLOAD_DIR) / str(job.id)
 
-        # --- 1. ファイル転送 ---
-        crud.update_status(db, job, "uploading")
-        log("[step 1/6] WAVファイルをコンテナへ転送中...\n")
-        wav_paths = list(upload_dir.glob("*.wav")) + list(upload_dir.glob("*.WAV"))
-        if not wav_paths:
-            raise RuntimeError("WAVファイルが見つかりません")
-        trainer.upload_wavs(job.id, job.model_name, wav_paths)
-        log(f"  → {len(wav_paths)} ファイル転送完了\n")
+            # --- 1. ファイル転送 ---
+            crud.update_status(db, job, "uploading")
+            log("[step 1/6] WAVファイルをコンテナへ転送中...\n")
+            wav_paths = list(upload_dir.glob("*.wav")) + list(upload_dir.glob("*.WAV"))
+            if not wav_paths:
+                raise RuntimeError("WAVファイルが見つかりません")
+            trainer.upload_wavs(job.id, job.model_name, wav_paths)
+            log(f"  → {len(wav_paths)} ファイル転送完了\n")
 
-        # --- 2. VADスライス ---
-        crud.update_status(db, job, "slicing")
-        log("[step 2/6] VADスライス中...\n")
-        code = pipeline.slice_audio(job.model_name, log)
-        if code != 0:
-            raise RuntimeError(f"slice_audio failed (exit {code})")
+            # --- 2. VADスライス ---
+            crud.update_status(db, job, "slicing")
+            log("[step 2/6] VADスライス中...\n")
+            code = pipeline.slice_audio(job.model_name, log)
+            if code != 0:
+                raise RuntimeError(f"slice_audio failed (exit {code})")
 
-        # --- 3. Whisper文字起こし ---
-        crud.update_status(db, job, "transcribing")
-        log("[step 3/6] Whisper文字起こし中...\n")
-        code = pipeline.transcribe(job.model_name, log)
-        if code != 0:
-            raise RuntimeError(f"transcribe failed (exit {code})")
+            # --- 3. Whisper文字起こし ---
+            crud.update_status(db, job, "transcribing")
+            log("[step 3/6] Whisper文字起こし中...\n")
+            code = pipeline.transcribe(job.model_name, log)
+            if code != 0:
+                raise RuntimeError(f"transcribe failed (exit {code})")
+
+            # review モードの場合: ここで一時停止
+            if job.mode == "review":
+                crud.update_status(db, job, "waiting_edit")
+                log("\n[一時停止] 文字起こしが完了しました。\n")
+                log("esd.list を確認・編集してから「学習を再開」ボタンを押してください。\n")
+                return  # Workerはここで終了（DBにwating_editが残る）
+
+        # ────────────────────────────────────────────────
+        # ステップ 4〜6: 前処理・学習・評価
+        # (from_step=1 の full mode、または from_step=4 の resume)
+        # ────────────────────────────────────────────────
+        if from_step == 4:
+            log("\n[再開] esd.list の確認が完了しました。前処理から再開します。\n")
 
         # --- 4. 前処理 ---
         crud.update_status(db, job, "preprocessing")
@@ -93,11 +124,12 @@ def _process_job(job_id: int) -> None:
             db2.close()
     finally:
         db.close()
-        # アップロードファイルを削除
-        import shutil
-        upload_dir = Path(settings.UPLOAD_DIR) / str(job_id)
-        if upload_dir.exists():
-            shutil.rmtree(upload_dir, ignore_errors=True)
+        # アップロード一時ファイルを削除（from_step=1 のときのみ）
+        if from_step == 1:
+            import shutil
+            upload_dir = Path(settings.UPLOAD_DIR) / str(job_id)
+            if upload_dir.exists():
+                shutil.rmtree(upload_dir, ignore_errors=True)
 
 
 def _worker_loop() -> None:
@@ -105,10 +137,15 @@ def _worker_loop() -> None:
         db = SessionLocal()
         try:
             jobs = crud.get_jobs(db, limit=1000)
-            pending = [j for j in jobs if j.status == "pending"]
-            if pending:
-                job = pending[-1]  # 最も古いものから処理
-                _process_job(job.id)
+            # pending（新規ジョブ）と resuming（esd.list確認後の再開）を対象にする
+            candidates = sorted(
+                [j for j in jobs if j.status in ("pending", "resuming")],
+                key=lambda j: j.created_at,  # 古い順に処理
+            )
+            if candidates:
+                job = candidates[0]
+                from_step = 1 if job.status == "pending" else 4
+                _process_job(job.id, from_step=from_step)
         except Exception:
             pass
         finally:

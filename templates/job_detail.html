@@ -69,23 +69,108 @@
   .step.active  { background: #1a1a40; color: #9fa8da; border-color: #4a4a80; }
   .step.done    { background: #0a2a0a; color: #81c784; border-color: #2a5a2a; }
   .step.failed  { background: #2a0a0a; color: #ef5350; border-color: #5a1010; }
+  .step.waiting { background: #2a1a00; color: #ffb74d; border-color: #5a3a00; }
+
+  /* esd.list エディタ */
+  .esd-panel {
+    background: #111;
+    border: 1px solid #ffb74d44;
+    border-radius: 10px;
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .esd-panel h3 {
+    font-size: 1rem;
+    color: #ffb74d;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .esd-desc {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 1rem;
+    line-height: 1.6;
+  }
+  .esd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    margin-bottom: 1rem;
+  }
+  .esd-table th {
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    color: #555;
+    font-size: 0.75rem;
+    border-bottom: 1px solid #222;
+  }
+  .esd-table td {
+    padding: 0.3rem 0.4rem;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  .esd-table input[type=text] {
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #e0e0e0;
+    padding: 0.35rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.84rem;
+    font-family: inherit;
+  }
+  .esd-table input[type=text]:focus {
+    outline: none;
+    border-color: #ffb74d;
+  }
+  .esd-actions {
+    display: flex;
+    gap: 0.8rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .esd-save-msg {
+    font-size: 0.8rem;
+    color: #81c784;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .esd-save-msg.show { opacity: 1; }
+  .btn-resume {
+    background: #ffb74d;
+    color: #1a0e00;
+    font-weight: 700;
+  }
+  .btn-resume:hover { opacity: 0.85; }
 </style>
 {% endblock %}
 
 {% block content %}
-{% set steps = ['uploading','slicing','transcribing','preprocessing','training','evaluating','completed'] %}
+{% if job.mode == 'review' %}
+  {% set steps = ['uploading','slicing','transcribing','waiting_edit','preprocessing','training','evaluating','completed'] %}
+{% else %}
+  {% set steps = ['uploading','slicing','transcribing','preprocessing','training','evaluating','completed'] %}
+{% endif %}
 {% set step_idx = steps.index(job.status) if job.status in steps else -1 %}
 
 <div class="job-header">
   <div>
     <div class="job-title">
       {{ job.model_name }}
-      <small>Job #{{ job.id }}</small>
+      <small>Job #{{ job.id }} &nbsp;·&nbsp;
+        {% if job.mode == 'review' %}
+          <span style="color:#ffb74d; font-size:0.8rem;">📝 確認編集モード</span>
+        {% else %}
+          <span style="color:#81c784; font-size:0.8rem;">▶ 一気通貫モード</span>
+        {% endif %}
+      </small>
     </div>
   </div>
-  <div style="display:flex; gap:0.8rem; align-items:center;">
+  <div style="display:flex; gap:0.8rem; align-items:center; flex-wrap:wrap;">
     <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
-    {% if job.status == 'pending' %}
+    {% if job.status in ('pending', 'waiting_edit') %}
     <form method="post" action="/jobs/{{ job.id }}/cancel" style="margin:0;">
       <button type="submit" class="btn btn-danger" onclick="return confirm('キャンセルしますか？')">
         キャンセル
@@ -100,7 +185,9 @@
 <div class="progress-steps">
   {% for s in steps %}
     {% if job.status == 'failed' and loop.index0 == step_idx %}
-      <div class="step failed">{{ s }}</div>
+      <div class="step failed">✗ {{ s }}</div>
+    {% elif s == 'waiting_edit' and job.status == 'waiting_edit' %}
+      <div class="step waiting">⏸ {{ s }}</div>
     {% elif loop.index0 < step_idx or job.status == 'completed' %}
       <div class="step done">✓ {{ s }}</div>
     {% elif loop.index0 == step_idx %}
@@ -146,26 +233,65 @@
 <div class="error-box">{{ job.error }}</div>
 {% endif %}
 
+<!-- ─── esd.list エディタ（waiting_edit のときだけ表示） ─── -->
+{% if job.status == 'waiting_edit' %}
+<div class="esd-panel" id="esd-panel">
+  <h3>⏸ esd.list を確認・編集</h3>
+  <div class="esd-desc">
+    Whisper が生成した文字起こし結果です。<strong style="color:#ddd;">テキスト列</strong> を確認・修正してください。<br>
+    修正後は「保存して学習を再開」ボタンを押すと前処理→学習が始まります。
+  </div>
+
+  <div id="esd-loading" style="color:#666; font-size:0.9rem; padding:0.5rem 0;">
+    esd.list を読み込み中...
+  </div>
+
+  <div id="esd-table-wrap" style="display:none;">
+    <table class="esd-table">
+      <thead>
+        <tr>
+          <th style="width:2.5rem;">#</th>
+          <th style="width:32%;">ファイル</th>
+          <th>テキスト（編集可）</th>
+          <th style="width:12%;">スピーカー</th>
+        </tr>
+      </thead>
+      <tbody id="esd-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="esd-actions">
+    <button class="btn btn-secondary" onclick="saveEsd(false)">💾 保存のみ</button>
+    <form method="post" action="/jobs/{{ job.id }}/resume" style="margin:0;" id="resume-form">
+      <button type="button" class="btn btn-resume" onclick="saveEsd(true)">
+        ▶ 保存して学習を再開
+      </button>
+    </form>
+    <span class="esd-save-msg" id="save-msg">✓ 保存しました</span>
+  </div>
+</div>
+{% endif %}
+
 <!-- ログ -->
 <div style="margin-bottom:0.5rem; color:#666; font-size:0.85rem;">ログ</div>
 <div class="log-box" id="log-box">{{ job.logs }}</div>
 
 <script>
   const logBox = document.getElementById('log-box');
-  const status = "{{ job.status }}";
-  const jobId  = {{ job.id }};
+  const status  = "{{ job.status }}";
+  const jobId   = {{ job.id }};
 
-  // 最下部にスクロール
   logBox.scrollTop = logBox.scrollHeight;
 
-  const TERMINAL = ['completed', 'failed', 'cancelled'];
+  // waiting_edit も terminal 扱い（SSE不要、エディタを表示）
+  const TERMINAL = ['completed', 'failed', 'cancelled', 'waiting_edit'];
 
   if (!TERMINAL.includes(status)) {
-    // ステータスが変わったらページをリロード（ステップ表示を更新）
     let currentStatus = status;
+
     const pollStatus = setInterval(async () => {
       try {
-        const res = await fetch(`/api/jobs/${jobId}/status`);
+        const res  = await fetch(`/api/jobs/${jobId}/status`);
         const data = await res.json();
         if (data.status !== currentStatus) {
           currentStatus = data.status;
@@ -177,7 +303,6 @@
       } catch(_) {}
     }, 3000);
 
-    // SSEでログをリアルタイム更新
     const es = new EventSource(`/jobs/${jobId}/stream`);
     es.onmessage = e => {
       if (e.data === '__DONE__') {
@@ -191,5 +316,94 @@
     };
     es.onerror = () => es.close();
   }
+
+  // ─── esd.list エディタ ───────────────────────────────────────
+  {% if job.status == 'waiting_edit' %}
+  let esdRawLines = [];
+
+  async function loadEsd() {
+    try {
+      const res  = await fetch(`/api/jobs/${jobId}/esd`);
+      const data = await res.json();
+      esdRawLines = data.content.split('\n').filter(l => l.trim() !== '');
+      renderEsdTable();
+      document.getElementById('esd-loading').style.display = 'none';
+      document.getElementById('esd-table-wrap').style.display = 'block';
+    } catch(e) {
+      document.getElementById('esd-loading').textContent =
+        'esd.list の読み込みに失敗しました: ' + e;
+    }
+  }
+
+  function renderEsdTable() {
+    const tbody = document.getElementById('esd-tbody');
+    tbody.innerHTML = '';
+    esdRawLines.forEach((line, i) => {
+      const parts   = line.split('|');
+      const path    = parts[0] || '';
+      const text    = parts[1] || '';
+      const speaker = parts[2] || '';
+      const fname   = path.split('/').pop();
+
+      const tr = document.createElement('tr');
+      // テキストのHTMLエスケープ
+      const safeText = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      tr.innerHTML = `
+        <td style="color:#555; text-align:right; padding-right:0.8rem;">${i + 1}</td>
+        <td style="color:#777; font-family:monospace; font-size:0.78rem;" title="${path}">${fname}</td>
+        <td><input type="text" data-index="${i}" value="${safeText}"
+                   oninput="onTextChange(${i}, this.value)"></td>
+        <td style="color:#555; font-size:0.8rem;">${speaker.trim()}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function onTextChange(index, newText) {
+    const parts   = esdRawLines[index].split('|');
+    const path    = parts[0] || '';
+    const speaker = parts[2] || '';
+    esdRawLines[index] = `${path}|${newText}|${speaker}`;
+  }
+
+  function getCurrentContent() {
+    // 入力値を再収集して最終コンテンツを生成
+    const inputs = document.querySelectorAll('#esd-tbody input[type=text]');
+    const lines = esdRawLines.map((line, i) => {
+      const parts   = line.split('|');
+      const path    = parts[0] || '';
+      const speaker = parts[2] || '';
+      const text    = inputs[i] ? inputs[i].value : (parts[1] || '');
+      return `${path}|${text}|${speaker}`;
+    });
+    return lines.join('\n') + '\n';
+  }
+
+  async function saveEsd(andResume) {
+    const content = getCurrentContent();
+    try {
+      const res = await fetch(`/api/jobs/${jobId}/esd`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      // 保存完了メッセージ
+      const msg = document.getElementById('save-msg');
+      msg.classList.add('show');
+      setTimeout(() => msg.classList.remove('show'), 2500);
+
+      if (andResume) {
+        document.getElementById('resume-form').submit();
+      }
+    } catch(e) {
+      alert('保存に失敗しました: ' + e);
+    }
+  }
+
+  // ページ表示時に esd.list を自動ロード
+  loadEsd();
+  {% endif %}
 </script>
 {% endblock %}
