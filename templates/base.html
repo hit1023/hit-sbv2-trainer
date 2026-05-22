@@ -130,18 +130,22 @@
     .nav-dropdown:hover > .nav-link .caret { transform: rotate(180deg); }
     .nav-dropdown-menu {
       position: absolute;
-      top: calc(100% + 6px);
+      top: 100%;
       right: 0;
       min-width: 170px;
+      /* padding-top で視覚的な隙間を作りつつホバー領域を途切れさせない */
+      padding: 6px 0 0 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .nav-dropdown-menu-inner {
       background: var(--card);
       border: 1px solid var(--border-light);
       border-radius: 12px;
       padding: 0.4rem;
       box-shadow: 0 12px 40px rgba(0,0,0,0.6);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-8px);
-      transition: opacity 0.15s, transform 0.15s;
     }
     .nav-dropdown:hover .nav-dropdown-menu {
       opacity: 1;
@@ -244,21 +248,25 @@
         <div class="nav-dropdown">
           <span class="nav-link">🔧 ツール <span class="caret">▼</span></span>
           <div class="nav-dropdown-menu">
-            <a href="/youtube">▶ YouTube → WAV</a>
-            <div class="sep"></div>
-            <a href="/convert">🔄 AIVM変換</a>
+            <div class="nav-dropdown-menu-inner">
+              <a href="/youtube">▶ YouTube → WAV</a>
+              <div class="sep"></div>
+              <a href="/convert">🔄 AIVM変換</a>
+            </div>
           </div>
         </div>
         <div class="nav-dropdown">
           <span class="nav-link">🖥 サーバー <span class="caret">▼</span></span>
           <div class="nav-dropdown-menu">
-            <a href="https://sbv2.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">
-              ✏️ Editor <span style="font-size:0.65rem;opacity:0.5;margin-left:auto;">↗</span>
-            </a>
-            <div class="sep"></div>
-            <a href="https://sbv2-app.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">
-              🎵 App <span style="font-size:0.65rem;opacity:0.5;margin-left:auto;">↗</span>
-            </a>
+            <div class="nav-dropdown-menu-inner">
+              <a href="https://sbv2.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">
+                ✏️ Editor <span style="font-size:0.65rem;opacity:0.5;margin-left:auto;">↗</span>
+              </a>
+              <div class="sep"></div>
+              <a href="https://sbv2-app.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">
+                🎵 App <span style="font-size:0.65rem;opacity:0.5;margin-left:auto;">↗</span>
+              </a>
+            </div>
           </div>
         </div>
         <a href="/health" class="nav-link" target="_blank">ヘルス</a>
