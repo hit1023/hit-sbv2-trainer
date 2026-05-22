@@ -110,7 +110,7 @@ def job_detail(job_id: int, request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse("job_detail.html", {
         "request": request,
         "job": job,
-        "merge_enabled": bool(settings.MERGE_API_URL),
+        "merge_enabled": bool(settings.MERGE_ENABLED),
     })
 
 

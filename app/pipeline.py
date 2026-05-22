@@ -4,10 +4,7 @@ SBV2の各スクリプトをCLIとして exec_stream() で呼び出す。
 """
 import re
 from datetime import datetime
-from pathlib import Path
 from typing import Callable
-
-import httpx
 
 from app import trainer
 from app.config import settings
@@ -120,96 +117,105 @@ _MERGE_PARAM_SETS = [
 ]
 
 
-def _find_latest_safetensors_host_path(model_name: str, log: LogCallback) -> str | None:
+def _find_latest_safetensors(model_name: str) -> str | None:
     """
-    コンテナ内の model_assets/{model_name}/ から最新の safetensors を探し、
-    m-1 ホスト上の絶対パスに変換して返す。
+    コンテナ内の /app/model_assets/{model_name}/ から
+    最新ステップ(_sXXXX)の safetensors ファイル名を返す。
     """
     client = trainer.get_client()
     container = trainer.get_container(client)
     result = container.exec_run(
         [
             "python3", "-c",
-            f"""
-import re, os, sys
-path = 'model_assets/{model_name}'
-if not os.path.isdir(path):
-    sys.exit(1)
-max_s = -1
-best = None
-for f in os.listdir(path):
-    if f.endswith('.safetensors'):
-        m = re.search(r'_e\\d+_s(\\d+)', f)
-        if m and int(m.group(1)) > max_s:
-            max_s = int(m.group(1))
-            best = f
-print(best if best else '', end='')
-""",
+            (
+                "import re,os,sys\n"
+                f"d='model_assets/{model_name}'\n"
+                "if not os.path.isdir(d): sys.exit(1)\n"
+                "best=None; mx=-1\n"
+                "for f in os.listdir(d):\n"
+                "  if not f.endswith('.safetensors'): continue\n"
+                "  m=re.search(r'_e\\d+_s(\\d+)',f)\n"
+                "  if m and int(m.group(1))>mx: mx=int(m.group(1)); best=f\n"
+                "print(best or '',end='')\n"
+            ),
         ],
         workdir="/app",
     )
     filename = result.output.decode(errors="replace").strip()
-    if not filename:
-        log("  [merge] safetensors ファイルが見つかりませんでした\n")
-        return None
-
-    # コンテナ内: model_assets/{model_name}/{filename}
-    # ホスト:     {MERGE_MODELS_DIR}/{model_name}/{filename}
-    host_path = str(Path(settings.MERGE_MODELS_DIR) / model_name / filename)
-    return host_path
+    return filename or None
 
 
 def merge(model_name: str, log: LogCallback) -> bool:
     """
-    学習済みモデルをベースモデルとマージして3パターン生成する。
-    MERGE_API_URL / MERGE_MODELS_DIR が未設定の場合はスキップ。
+    コンテナ内の gradio_tabs/merge.py を docker exec で直接呼び出し、
+    学習済みモデルとベースモデルを3パターンでマージする。
+    外部サーバー不要。MERGE_ENABLED=False の場合はスキップ。
     """
-    if not settings.MERGE_API_URL or not settings.MERGE_MODELS_DIR:
-        log("  [merge] MERGE_API_URL / MERGE_MODELS_DIR 未設定のためスキップします\n")
+    if not settings.MERGE_ENABLED:
+        log("  [merge] MERGE_ENABLED=False のためスキップします\n")
         return True
 
-    model_a = _find_latest_safetensors_host_path(model_name, log)
-    if not model_a:
-        return True  # safetensors なし → スキップ（学習未完了でも全体を止めない）
+    filename = _find_latest_safetensors(model_name)
+    if not filename:
+        log("  [merge] safetensors ファイルが見つかりません。スキップします\n")
+        return True
 
-    log(f"  [merge] model_a: {model_a}\n")
+    model_a_path = f"/app/model_assets/{model_name}/{filename}"
 
     # 性別判定（モデル名に female/male が含まれる場合）
     if "female" in model_name.lower():
         gender = "female"
-        model_b = settings.MERGE_BASE_FEMALE
+        model_b_path = f"/app/model_assets/{settings.MERGE_BASE_FEMALE}"
     else:
         gender = "male"
-        model_b = settings.MERGE_BASE_MALE
+        model_b_path = f"/app/model_assets/{settings.MERGE_BASE_MALE}"
 
-    log(f"  [merge] 性別: {gender}  model_b: {model_b}\n")
+    log(f"  [merge] model_a : {model_a_path}\n")
+    log(f"  [merge] model_b : {model_b_path} ({gender})\n")
 
-    # output_name のベース部分を生成（ノートブックと同じロジック）
+    # output_name のベース部分（ノートブックと同じロジック）
     today = datetime.now().strftime("%m%d")
-    base = re.sub(r"^\d{4}_", "", model_name)          # 先頭の 0822_ などを除去
+    base = re.sub(r"^\d{4}_", "", model_name)
     base = re.sub(r"[_]?(female|male)", "", base, flags=re.IGNORECASE).strip("_")
 
     success = 0
-    with httpx.Client(timeout=120.0) as client:
-        for idx, params in enumerate(_MERGE_PARAM_SETS):
-            output_name = f"{today}_mix_{base}_{gender}_{idx + 1}"
-            payload = {
-                "model_a": model_a,
-                "model_b": model_b,
-                "output_name": output_name,
-                "use_slerp": False,
-                **params,
-            }
-            try:
-                log(f"  [merge {idx + 1}/3] {output_name} ...\n")
-                res = client.post(f"{settings.MERGE_API_URL}/merge/add_null", json=payload)
-                if res.status_code == 200:
-                    log(f"    → ✓ 完了: {output_name}\n")
-                    success += 1
-                else:
-                    log(f"    → ✗ HTTP {res.status_code}: {res.text[:300]}\n")
-            except Exception as e:
-                log(f"    → ✗ エラー: {e}\n")
+    for idx, params in enumerate(_MERGE_PARAM_SETS):
+        output_name = f"{today}_mix_{base}_{gender}_{idx + 1}"
+        log(f"  [merge {idx + 1}/3] {output_name} ...\n")
+
+        # 変数をプレースホルダーで埋め込み（f-string内の波括弧衝突を回避）
+        script = (
+            "import sys; sys.path.insert(0,'/app')\n"
+            "from gradio_tabs.merge import merge_models_usual\n"
+            "merge_models_usual(\n"
+            "  model_path_a=MODEL_A,\n"
+            "  model_path_b=MODEL_B,\n"
+            "  voice_weight=VOICE_W,\n"
+            "  voice_pitch_weight=PITCH_W,\n"
+            "  speech_style_weight=STYLE_W,\n"
+            "  tempo_weight=TEMPO_W,\n"
+            "  output_name=OUTPUT_NAME,\n"
+            "  use_slerp_instead_of_lerp=False,\n"
+            ")\n"
+            "print('merge done: OUTPUT_NAME')\n"
+        )
+        script = (
+            script
+            .replace("MODEL_A",    repr(model_a_path))
+            .replace("MODEL_B",    repr(model_b_path))
+            .replace("VOICE_W",    str(params["voice_weight"]))
+            .replace("PITCH_W",    str(params["pitch_weight"]))
+            .replace("STYLE_W",    str(params["style_weight"]))
+            .replace("TEMPO_W",    str(params["tempo_weight"]))
+            .replace("OUTPUT_NAME", repr(output_name))
+        )
+
+        code = _run(["python3", "-c", script], log)
+        if code == 0:
+            log(f"    → ✓ 完了: {output_name}\n")
+            success += 1
+        else:
+            log(f"    → ✗ 失敗 (exit {code})\n")
 
     log(f"  [merge] {success}/{len(_MERGE_PARAM_SETS)} パターン生成完了\n")
     return True

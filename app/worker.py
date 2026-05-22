@@ -11,7 +11,7 @@
                                                          ↓ (ユーザーがesd.listを編集して再開)
                                                       resuming → preprocessing → training → evaluating → [merging →] completed
 
-  ※ merging は MERGE_API_URL が設定されている場合のみ実行
+  ※ merging は MERGE_ENABLED=True の場合のみ実行
 """
 import threading
 import time
@@ -20,7 +20,6 @@ from pathlib import Path
 
 from app import crud, notifier, pipeline, trainer
 from app.config import settings
-from app.database import SessionLocal
 from app.database import SessionLocal
 
 _stop_event = threading.Event()
@@ -81,7 +80,7 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         # ステップ 4〜6: 前処理・学習・評価
         # (from_step=1 の full mode、または from_step=4 の resume)
         # ────────────────────────────────────────────────
-        total_steps = 7 if settings.MERGE_API_URL else 6
+        total_steps = 7 if settings.MERGE_ENABLED else 6
 
         if from_step == 4:
             log("\n[再開] esd.list の確認が完了しました。前処理から再開します。\n")
@@ -103,7 +102,6 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
             raise RuntimeError(f"train failed (exit {code})")
 
         # --- 6. MOS評価 ---
-        total_steps = 7 if settings.MERGE_API_URL else 6
         crud.update_status(db, job, "evaluating")
         log(f"[step 6/{total_steps}] MOS評価中...\n")
         mos = pipeline.evaluate_mos(job.model_name, log)
@@ -111,8 +109,8 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
             crud.set_mos(db, job, mos)
             log(f"  → MOS score: {mos:.4f}\n")
 
-        # --- 7. モデルマージ（MERGE_API_URL 設定時のみ） ---
-        if settings.MERGE_API_URL:
+        # --- 7. モデルマージ（MERGE_ENABLED=True の場合のみ） ---
+        if settings.MERGE_ENABLED:
             crud.update_status(db, job, "merging")
             log(f"[step 7/{total_steps}] モデルマージ中...\n")
             pipeline.merge(job.model_name, log)
