@@ -5,8 +5,8 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# ffmpeg (yt-dlp の音声変換に必要) + curl (yt-dlp バイナリ取得用)
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg curl \
+# ffmpeg + curl (yt-dlp バイナリ取得用) + nodejs (n-challenge solver に必要)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg curl nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 # yt-dlp を GitHub の最新安定版バイナリで直接インストール
