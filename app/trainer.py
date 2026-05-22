@@ -84,6 +84,26 @@ def write_esd_list(model_name: str, content: str) -> None:
     container.put_archive(f"/app/Data/{model_name}", buf.getvalue())
 
 
+def list_safetensors() -> list[str]:
+    """
+    コンテナ内 /app/model_assets/ にある .safetensors ファイルを列挙し、
+    model_assets/ 以下の相対パスのソート済みリストを返す。
+    """
+    client = get_client()
+    container = get_container(client)
+    result = container.exec_run(
+        ["find", "model_assets", "-name", "*.safetensors", "-type", "f"],
+        workdir="/app",
+    )
+    output = result.output.decode("utf-8", errors="replace")
+    paths = sorted(
+        p.strip().removeprefix("model_assets/")
+        for p in output.splitlines()
+        if p.strip()
+    )
+    return paths
+
+
 def ping() -> bool:
     """Docker TCP接続確認"""
     try:

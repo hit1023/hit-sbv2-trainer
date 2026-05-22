@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% block title %}モデルマージ - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .merge-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 720px) { .merge-layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: #161616;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 1.4rem;
+  }
+  .panel h3 {
+    font-size: 0.9rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #222;
+  }
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 0.8rem; color: #666; margin-bottom: 0.35rem; }
+  select, input[type=text], input[type=number] {
+    width: 100%;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #e0e0e0;
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.88rem;
+  }
+  select:focus, input:focus { outline: none; border-color: #7c83fd; }
+
+  /* パラメータスライダー */
+  .param-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 52px;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+  .param-row label { font-size: 0.82rem; color: #aaa; }
+  input[type=range] {
+    width: 100%;
+    accent-color: #7c83fd;
+    cursor: pointer;
+  }
+  .param-val {
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #e0e0e0;
+    padding: 0.25rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    text-align: center;
+    width: 52px;
+  }
+
+  /* プリセットボタン */
+  .presets {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    padding: 0.3rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #444;
+    background: #1e1e1e;
+    color: #aaa;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover { border-color: #7c83fd; color: #7c83fd; }
+
+  /* SLERP トグル */
+  .toggle-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; }
+  .toggle-label { font-size: 0.82rem; color: #666; cursor: pointer; }
+  input[type=checkbox].slerp-toggle { accent-color: #7c83fd; cursor: pointer; }
+
+  /* ログ */
+  .log-box {
+    background: #0c0c0c;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-family: monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #b0b0b0;
+    min-height: 160px;
+    max-height: 420px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: 1rem;
+  }
+  .log-placeholder { color: #333; font-style: italic; }
+
+  /* 実行ボタン行 */
+  .run-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .status-msg { font-size: 0.82rem; color: #81c784; opacity: 0; transition: opacity 0.3s; }
+  .status-msg.show { opacity: 1; }
+  .status-msg.error { color: #ef9a9a; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:1.2rem;">
+  <h2 style="font-size:1.2rem; color:#ccc;">🔀 モデルマージ</h2>
+  <p style="font-size:0.82rem; color:#555; margin-top:0.3rem;">
+    学習済みモデルとベースモデルをカスタムパラメータでマージします。
+  </p>
+</div>
+
+<div class="merge-layout">
+  <!-- 左: モデル選択 -->
+  <div class="panel">
+    <h3>マージするモデル</h3>
+    <div class="field">
+      <label>モデル A（学習済みモデル）</label>
+      <select id="model-a">
+        <option value="">読み込み中...</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>モデル B（ベースモデル）</label>
+      <select id="model-b">
+        <option value="">読み込み中...</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>出力名</label>
+      <input type="text" id="output-name" placeholder="例: 0522_mix_myvoice_female_1">
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" class="slerp-toggle" id="use-slerp">
+      <label class="toggle-label" for="use-slerp">SLERP 補間を使用（通常は OFF 推奨）</label>
+    </div>
+  </div>
+
+  <!-- 右: パラメータ -->
+  <div class="panel">
+    <h3>マージパラメータ</h3>
+
+    <!-- プリセット -->
+    <div class="presets">
+      <span style="font-size:0.78rem;color:#555;align-self:center;">プリセット:</span>
+      <button class="preset-btn" onclick="setPreset(0)">パターン1</button>
+      <button class="preset-btn" onclick="setPreset(1)">パターン2</button>
+      <button class="preset-btn" onclick="setPreset(2)">パターン3（推奨）</button>
+    </div>
+
+    <div class="param-row">
+      <label>音声 voice</label>
+      <input type="range" id="voice" min="0" max="1" step="0.05" value="0.2"
+             oninput="syncVal('voice')">
+      <input type="number" class="param-val" id="voice-val" min="0" max="1" step="0.05" value="0.20"
+             oninput="syncSlider('voice')">
+    </div>
+    <div class="param-row">
+      <label>ピッチ pitch</label>
+      <input type="range" id="pitch" min="0" max="1" step="0.05" value="0.1"
+             oninput="syncVal('pitch')">
+      <input type="number" class="param-val" id="pitch-val" min="0" max="1" step="0.05" value="0.10"
+             oninput="syncSlider('pitch')">
+    </div>
+    <div class="param-row">
+      <label>スタイル style</label>
+      <input type="range" id="style" min="0" max="1" step="0.05" value="0.2"
+             oninput="syncVal('style')">
+      <input type="number" class="param-val" id="style-val" min="0" max="1" step="0.05" value="0.20"
+             oninput="syncSlider('style')">
+    </div>
+    <div class="param-row">
+      <label>テンポ tempo</label>
+      <input type="range" id="tempo" min="0" max="1" step="0.05" value="0.2"
+             oninput="syncVal('tempo')">
+      <input type="number" class="param-val" id="tempo-val" min="0" max="1" step="0.05" value="0.20"
+             oninput="syncSlider('tempo')">
+    </div>
+  </div>
+</div>
+
+<!-- 実行 -->
+<div class="run-row" style="margin-bottom:0.5rem;">
+  <button class="btn btn-primary" id="run-btn" onclick="runMerge()">▶ マージを実行</button>
+  <span class="status-msg" id="status-msg"></span>
+</div>
+
+<!-- ログ -->
+<div class="log-box" id="log-box">
+  <span class="log-placeholder">ここに実行ログが表示されます</span>
+</div>
+
+<script>
+const PRESETS = [
+  {voice: 0.10, pitch: 0.00, style: 0.10, tempo: 0.00},
+  {voice: 0.20, pitch: 0.00, style: 0.10, tempo: 0.10},
+  {voice: 0.20, pitch: 0.10, style: 0.20, tempo: 0.20},
+];
+
+// ── パラメータ同期 ──────────────────────────────────────────
+function syncVal(name) {
+  const v = parseFloat(document.getElementById(name).value).toFixed(2);
+  document.getElementById(name + '-val').value = v;
+}
+function syncSlider(name) {
+  const v = parseFloat(document.getElementById(name + '-val').value) || 0;
+  document.getElementById(name).value = v;
+}
+function setPreset(idx) {
+  const p = PRESETS[idx];
+  for (const [k, v] of Object.entries(p)) {
+    document.getElementById(k).value = v;
+    document.getElementById(k + '-val').value = v.toFixed(2);
+  }
+}
+
+// ── モデル一覧読み込み ────────────────────────────────────────
+async function loadModels() {
+  try {
+    const res  = await fetch('/api/merge/models');
+    const data = await res.json();
+    const models = data.models || [];
+
+    for (const selId of ['model-a', 'model-b']) {
+      const sel = document.getElementById(selId);
+      sel.innerHTML = '<option value="">— 選択してください —</option>';
+      for (const m of models) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      }
+    }
+  } catch(e) {
+    document.getElementById('model-a').innerHTML = '<option value="">読み込み失敗</option>';
+    document.getElementById('model-b').innerHTML = '<option value="">読み込み失敗</option>';
+  }
+}
+
+// モデルA選択時に出力名を自動生成
+document.getElementById('model-a').addEventListener('change', function() {
+  const val = this.value;
+  if (!val) return;
+  // "SomeName/SomeName_eXXX_sYYYY.safetensors" → "SomeName"
+  const base = val.split('/')[0];
+  const today = new Date();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  document.getElementById('output-name').value = `${mm}${dd}_mix_${base}_custom`;
+});
+
+// ── マージ実行 ───────────────────────────────────────────────
+async function runMerge() {
+  const modelA = document.getElementById('model-a').value;
+  const modelB = document.getElementById('model-b').value;
+  const outputName = document.getElementById('output-name').value.trim();
+
+  if (!modelA || !modelB) { alert('モデル A と B を選択してください'); return; }
+  if (!outputName)         { alert('出力名を入力してください'); return; }
+
+  const body = {
+    model_a:      modelA,
+    model_b:      modelB,
+    voice_weight: parseFloat(document.getElementById('voice-val').value),
+    pitch_weight: parseFloat(document.getElementById('pitch-val').value),
+    style_weight: parseFloat(document.getElementById('style-val').value),
+    tempo_weight: parseFloat(document.getElementById('tempo-val').value),
+    output_name:  outputName,
+    use_slerp:    document.getElementById('use-slerp').checked,
+  };
+
+  const btn = document.getElementById('run-btn');
+  const msg = document.getElementById('status-msg');
+  btn.disabled = true;
+  btn.textContent = '⏳ 実行中...';
+  msg.className = 'status-msg';
+  msg.textContent = '';
+
+  const logBox = document.getElementById('log-box');
+  logBox.innerHTML = '';
+
+  try {
+    const res = await fetch('/api/merge/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+    const { task_id } = await res.json();
+
+    // SSE でログを受信
+    const es = new EventSource(`/api/merge/${task_id}/stream`);
+    es.onmessage = e => {
+      if (e.data === '__DONE__') {
+        es.close();
+        btn.disabled = false;
+        btn.textContent = '▶ マージを実行';
+        msg.textContent = '✓ 完了';
+        msg.className = 'status-msg show';
+        setTimeout(() => msg.classList.remove('show'), 3000);
+        return;
+      }
+      logBox.innerHTML += e.data;
+      logBox.scrollTop = logBox.scrollHeight;
+    };
+    es.onerror = () => {
+      es.close();
+      btn.disabled = false;
+      btn.textContent = '▶ マージを実行';
+    };
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = '▶ マージを実行';
+    msg.textContent = '✗ ' + e.message;
+    msg.className = 'status-msg show error';
+  }
+}
+
+// 初期化
+loadModels();
+setPreset(2);  // デフォルト: パターン3
+</script>
+{% endblock %}

@@ -1,5 +1,8 @@
 import asyncio
+import queue
 import shutil
+import threading
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,9 +12,12 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import crud, worker, trainer
+from app import crud, pipeline, worker, trainer
 from app.config import settings
 from app.database import Base, engine, get_db
+
+# 単発マージタスクのインメモリ管理
+_merge_tasks: dict[str, dict] = {}
 
 # DB初期化
 Base.metadata.create_all(bind=engine)
@@ -19,11 +25,15 @@ Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
 # マイグレーション: 既存DBに mode カラムを追加（存在しない場合のみ）
 with engine.connect() as _conn:
-    try:
-        _conn.execute(text("ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 'full'"))
-        _conn.commit()
-    except Exception:
-        pass  # 既に存在する場合は無視
+    for _sql in [
+        "ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 'full'",
+        "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
+    ]:
+        try:
+            _conn.execute(text(_sql))
+            _conn.commit()
+        except Exception:
+            pass  # 既に存在する場合は無視
 
 
 @asynccontextmanager
@@ -52,7 +62,11 @@ def index(request: Request, db: Session = Depends(get_db)):
 # ── 新規ジョブ作成フォーム ────────────────────────────────────────────────
 @app.get("/jobs/new", response_class=HTMLResponse)
 def new_job_form(request: Request, error: str = ""):
-    return templates.TemplateResponse("new_job.html", {"request": request, "error": error})
+    return templates.TemplateResponse("new_job.html", {
+        "request": request,
+        "error": error,
+        "merge_enabled": bool(settings.MERGE_ENABLED),
+    })
 
 
 @app.post("/jobs/new")
@@ -62,6 +76,7 @@ async def create_job(
     epochs: int = Form(300),
     batch_size: int = Form(2),
     mode: str = Form("full"),
+    do_merge: str | None = Form(None),   # チェックボックス: "1" or None
     wav_files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
 ):
@@ -88,6 +103,7 @@ async def create_job(
         epochs=epochs,
         batch_size=batch_size,
         mode=mode,
+        do_merge=(do_merge == "1") and settings.MERGE_ENABLED,
     )
 
     # WAVを一時保存
@@ -216,6 +232,82 @@ def delete_job(job_id: int, db: Session = Depends(get_db)):
 @app.get("/convert", response_class=HTMLResponse)
 def convert_page(request: Request):
     return templates.TemplateResponse("convert.html", {"request": request})
+
+
+# ── 単発マージページ ─────────────────────────────────────────────────────────────
+@app.get("/merge-models", response_class=HTMLResponse)
+def merge_models_page(request: Request):
+    return templates.TemplateResponse("merge_models.html", {"request": request})
+
+
+@app.get("/api/merge/models")
+def list_merge_models():
+    """コンテナ内 model_assets/ の safetensors ファイル一覧を返す"""
+    try:
+        models = trainer.list_safetensors()
+        return {"models": models}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/merge/run")
+async def run_merge(request: Request):
+    """単発マージを非同期で開始し task_id を返す"""
+    body = await request.json()
+    model_a     = body.get("model_a", "").strip()
+    model_b     = body.get("model_b", "").strip()
+    voice_w     = float(body.get("voice_weight", 0.2))
+    pitch_w     = float(body.get("pitch_weight", 0.0))
+    style_w     = float(body.get("style_weight", 0.2))
+    tempo_w     = float(body.get("tempo_weight", 0.1))
+    output_name = body.get("output_name", "").strip()
+    use_slerp   = bool(body.get("use_slerp", False))
+
+    if not model_a or not model_b or not output_name:
+        raise HTTPException(status_code=400, detail="model_a / model_b / output_name は必須です")
+
+    task_id = str(uuid.uuid4())
+    q: queue.Queue[str | None] = queue.Queue()
+    _merge_tasks[task_id] = {"queue": q, "done": False}
+
+    def run():
+        def log(text: str) -> None:
+            q.put(text)
+        pipeline.merge_custom(
+            model_a, model_b,
+            voice_w, pitch_w, style_w, tempo_w,
+            output_name, use_slerp, log,
+        )
+        q.put(None)
+        _merge_tasks[task_id]["done"] = True
+
+    threading.Thread(target=run, daemon=True, name=f"merge-{task_id[:8]}").start()
+    return JSONResponse({"task_id": task_id})
+
+
+@app.get("/api/merge/{task_id}/stream")
+async def merge_task_stream(task_id: str):
+    """単発マージのログを SSE で配信"""
+    task = _merge_tasks.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404)
+    q = task["queue"]
+
+    async def generate():
+        while True:
+            try:
+                item = q.get_nowait()
+                if item is None:
+                    yield "data: __DONE__\n\n"
+                    break
+                yield f"data: {item.replace(chr(10), '<br>')}\n\n"
+            except queue.Empty:
+                if task.get("done"):
+                    yield "data: __DONE__\n\n"
+                    break
+                await asyncio.sleep(0.2)
+
+    return StreamingResponse(generate(), media_type="text/event-stream")
 
 
 # ── ヘルスチェック ────────────────────────────────────────────────────────

@@ -200,7 +200,7 @@ def merge(model_name: str, log: LogCallback) -> bool:
             "  output_name=OUTPUT_NAME,\n"
             "  use_slerp_instead_of_lerp=False,\n"
             ")\n"
-            "print('merge done: OUTPUT_NAME')\n"
+            "print('merge done: ' + OUTPUT_NAME)\n"
         )
         script = (
             script
@@ -222,3 +222,50 @@ def merge(model_name: str, log: LogCallback) -> bool:
 
     log(f"  [merge] {success}/{len(_MERGE_PARAM_SETS)} パターン生成完了\n")
     return True
+
+
+def merge_custom(
+    model_a: str,
+    model_b: str,
+    voice_weight: float,
+    pitch_weight: float,
+    style_weight: float,
+    tempo_weight: float,
+    output_name: str,
+    use_slerp: bool,
+    log: LogCallback,
+) -> int:
+    """
+    カスタムパラメータで単発マージを実行。
+    model_a / model_b は model_assets/ 以下の相対パス
+    （例: "jvnv-M2-jp/jvnv-M2-jp_e159_s17000.safetensors"）
+    """
+    model_a_path = f"/app/model_assets/{model_a}"
+    model_b_path = f"/app/model_assets/{model_b}"
+    script = (
+        "import sys; sys.path.insert(0,'/app')\n"
+        "from gradio_tabs.merge import merge_models_usual\n"
+        "merge_models_usual(\n"
+        "  model_path_a=MODEL_A,\n"
+        "  model_path_b=MODEL_B,\n"
+        "  voice_weight=VOICE_W,\n"
+        "  voice_pitch_weight=PITCH_W,\n"
+        "  speech_style_weight=STYLE_W,\n"
+        "  tempo_weight=TEMPO_W,\n"
+        "  output_name=OUTPUT_NAME,\n"
+        "  use_slerp_instead_of_lerp=USE_SLERP,\n"
+        ")\n"
+        "print('merge done')\n"
+    )
+    script = (
+        script
+        .replace("MODEL_A",    repr(model_a_path))
+        .replace("MODEL_B",    repr(model_b_path))
+        .replace("VOICE_W",    str(voice_weight))
+        .replace("PITCH_W",    str(pitch_weight))
+        .replace("STYLE_W",    str(style_weight))
+        .replace("TEMPO_W",    str(tempo_weight))
+        .replace("OUTPUT_NAME", repr(output_name))
+        .replace("USE_SLERP",  str(use_slerp))
+    )
+    return _run(["python3", "-c", script], log)

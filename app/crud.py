@@ -5,13 +5,15 @@ from app.models import Job
 
 
 def create_job(db: Session, model_name: str, wav_count: int,
-               epochs: int = 300, batch_size: int = 2, mode: str = "full") -> Job:
+               epochs: int = 300, batch_size: int = 2,
+               mode: str = "full", do_merge: bool = True) -> Job:
     job = Job(
         model_name=model_name,
         wav_count=wav_count,
         epochs=epochs,
         batch_size=batch_size,
         mode=mode,
+        do_merge=do_merge,
     )
     db.add(job)
     db.commit()
@@ -30,7 +32,7 @@ def get_jobs(db: Session, limit: int = 100) -> list[Job]:
 # 実行中・待機中とみなすステータス（この状態のジョブと同名ジョブは登録不可）
 ACTIVE_STATUSES = (
     "pending", "uploading", "slicing", "transcribing",
-    "waiting_edit", "resuming", "preprocessing", "training", "evaluating",
+    "waiting_edit", "resuming", "preprocessing", "training", "evaluating", "merging",
 )
 
 

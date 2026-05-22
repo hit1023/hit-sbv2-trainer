@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Integer, String, Text, Float, DateTime
+from sqlalchemy import Integer, String, Text, Float, DateTime, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -23,6 +23,8 @@ class Job(Base):
     batch_size: Mapped[int] = mapped_column(Integer, default=2)
     mode: Mapped[str] = mapped_column(String(20), default="full")
     # mode: "full" = 一気通貫 / "review" = 文字起こし後にesd.listを確認・編集
+    do_merge: Mapped[bool] = mapped_column(Boolean, default=True)
+    # do_merge: True のときのみ学習後にマージステップを実行（MERGE_ENABLED=True の場合のみ有効）
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
