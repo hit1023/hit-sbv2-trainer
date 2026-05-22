@@ -177,6 +177,13 @@
       </button>
     </form>
     {% endif %}
+    {% if job.status in ('completed', 'failed', 'cancelled') %}
+    <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;">
+      <button type="submit" class="btn btn-danger" onclick="return confirm('このジョブを削除しますか？')">
+        🗑 削除
+      </button>
+    </form>
+    {% endif %}
     <a href="/" class="btn btn-secondary">← 一覧</a>
   </div>
 </div>
@@ -253,7 +260,7 @@
           <th style="width:2.5rem;">#</th>
           <th style="width:32%;">ファイル</th>
           <th>テキスト（編集可）</th>
-          <th style="width:12%;">スピーカー</th>
+          <th style="width:14%;">スピーカー / 言語</th>
         </tr>
       </thead>
       <tbody id="esd-tbody"></tbody>
@@ -335,25 +342,26 @@
     }
   }
 
+  // esd.list フォーマット: wavパス|モデル名(スピーカー)|言語ID|テキスト
   function renderEsdTable() {
     const tbody = document.getElementById('esd-tbody');
     tbody.innerHTML = '';
     esdRawLines.forEach((line, i) => {
       const parts   = line.split('|');
       const path    = parts[0] || '';
-      const text    = parts[1] || '';
-      const speaker = parts[2] || '';
+      const speaker = parts[1] || '';   // モデル名
+      const langId  = parts[2] || '';   // 言語ID (JP/EN...)
+      const text    = parts[3] || '';   // 文字起こしテキスト ← ここが編集対象
       const fname   = path.split('/').pop();
 
       const tr = document.createElement('tr');
-      // テキストのHTMLエスケープ
       const safeText = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       tr.innerHTML = `
         <td style="color:#555; text-align:right; padding-right:0.8rem;">${i + 1}</td>
         <td style="color:#777; font-family:monospace; font-size:0.78rem;" title="${path}">${fname}</td>
         <td><input type="text" data-index="${i}" value="${safeText}"
                    oninput="onTextChange(${i}, this.value)"></td>
-        <td style="color:#555; font-size:0.8rem;">${speaker.trim()}</td>
+        <td style="color:#555; font-size:0.8rem;">${speaker.trim()} / ${langId.trim()}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -361,20 +369,16 @@
 
   function onTextChange(index, newText) {
     const parts   = esdRawLines[index].split('|');
-    const path    = parts[0] || '';
-    const speaker = parts[2] || '';
-    esdRawLines[index] = `${path}|${newText}|${speaker}`;
+    // parts[0]=path, parts[1]=speaker, parts[2]=langId, parts[3]=text
+    esdRawLines[index] = `${parts[0]||''}|${parts[1]||''}|${parts[2]||''}|${newText}`;
   }
 
   function getCurrentContent() {
-    // 入力値を再収集して最終コンテンツを生成
     const inputs = document.querySelectorAll('#esd-tbody input[type=text]');
     const lines = esdRawLines.map((line, i) => {
-      const parts   = line.split('|');
-      const path    = parts[0] || '';
-      const speaker = parts[2] || '';
-      const text    = inputs[i] ? inputs[i].value : (parts[1] || '');
-      return `${path}|${text}|${speaker}`;
+      const parts  = line.split('|');
+      const text   = inputs[i] ? inputs[i].value : (parts[3] || '');
+      return `${parts[0]||''}|${parts[1]||''}|${parts[2]||''}|${text}`;
     });
     return lines.join('\n') + '\n';
   }

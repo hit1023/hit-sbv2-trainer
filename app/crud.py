@@ -69,3 +69,9 @@ def resume_job(db: Session, job: Job) -> Job:
         db.commit()
         db.refresh(job)
     return job
+
+
+def delete_job(db: Session, job: Job) -> None:
+    """ジョブをDBから削除（完了・失敗・キャンセル済みのみ）"""
+    db.delete(job)
+    db.commit()

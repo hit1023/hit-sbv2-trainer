@@ -191,6 +191,18 @@ def resume_job(job_id: int, db: Session = Depends(get_db)):
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
+# ── ジョブ削除 ───────────────────────────────────────────────────────────────
+@app.post("/jobs/{job_id}/delete")
+def delete_job(job_id: int, db: Session = Depends(get_db)):
+    job = crud.get_job(db, job_id)
+    if job is None:
+        raise HTTPException(status_code=404)
+    if job.status not in ("completed", "failed", "cancelled", "waiting_edit"):
+        raise HTTPException(status_code=400, detail="実行中のジョブは削除できません")
+    crud.delete_job(db, job)
+    return RedirectResponse("/", status_code=303)
+
+
 # ── AIVM変換ページ ────────────────────────────────────────────────────────────
 @app.get("/convert", response_class=HTMLResponse)
 def convert_page(request: Request):

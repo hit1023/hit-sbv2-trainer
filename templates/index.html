@@ -51,6 +51,7 @@
       <th>MOS</th>
       <th>作成日時</th>
       <th>完了日時</th>
+      <th></th>
     </tr>
   </thead>
   <tbody>
@@ -64,6 +65,16 @@
       <td style="color:#666; font-size:0.8rem;">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
       <td style="color:#666; font-size:0.8rem;">
         {{ job.completed_at.strftime('%Y-%m-%d %H:%M') if job.completed_at else '-' }}
+      </td>
+      <td>
+        {% if job.status in ('completed', 'failed', 'cancelled') %}
+        <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;"
+              onsubmit="return confirm('Job #{{ job.id }} を削除しますか？')">
+          <button type="submit" class="btn btn-danger" style="padding:0.25rem 0.7rem; font-size:0.8rem;">
+            🗑
+          </button>
+        </form>
+        {% endif %}
       </td>
     </tr>
     {% endfor %}
