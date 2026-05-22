@@ -451,6 +451,17 @@ def download_yt_wav(job_id: str):
     )
 
 
+# ── SBV2 サーバー手動再起動 ───────────────────────────────────────────────
+@app.post("/api/sbv2/restart")
+def restart_sbv2():
+    """SBV2コンテナを再起動してモデル一覧をリロードする"""
+    try:
+        trainer.restart_container()
+        return JSONResponse({"ok": True})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ── ヘルスチェック ────────────────────────────────────────────────────────
 @app.get("/health")
 def health():

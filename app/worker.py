@@ -121,6 +121,14 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         log("[done] 学習パイプライン完了\n")
         notifier.notify_completed(job.id, job.model_name, mos)
 
+        # SBV2 サーバーを再起動してモデル一覧をリロード
+        log("[restart] SBV2サーバーを再起動中（モデル一覧リロードのため）...\n")
+        try:
+            trainer.restart_container()
+            log("[restart] 再起動完了 ✓\n")
+        except Exception as restart_err:
+            log(f"[restart] 再起動に失敗しました（手動で再起動してください）: {restart_err}\n")
+
     except Exception as e:
         err = traceback.format_exc()
         db2 = SessionLocal()

@@ -104,6 +104,17 @@ def list_safetensors() -> list[str]:
     return paths
 
 
+def restart_container() -> None:
+    """
+    SBV2 コンテナを再起動する。
+    学習完了後に呼び出すことで Gradio のモデル一覧が最新状態に更新される。
+    再起動は非同期ではなく同期（完了まで待つ）。
+    """
+    client = get_client()
+    container = get_container(client)
+    container.restart()
+
+
 def ping() -> bool:
     """Docker TCP接続確認"""
     try:

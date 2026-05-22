@@ -109,6 +109,13 @@
     }
     .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); text-decoration: none; }
     .nav-link.active { color: var(--text); }
+    .nav-restart-btn {
+      background: rgba(251,146,60,0.1);
+      border: 1px solid rgba(251,146,60,0.25) !important;
+      color: var(--warning) !important;
+    }
+    .nav-restart-btn:hover { background: rgba(251,146,60,0.2) !important; }
+    .nav-restart-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .nav-link.active::after {
       content: '';
       position: absolute;
@@ -269,6 +276,9 @@
             </div>
           </div>
         </div>
+        <button class="nav-link nav-restart-btn" id="restart-btn" onclick="restartSBV2()" title="SBV2サーバーを再起動してモデル一覧をリロード">
+          🔄 SBV2再起動
+        </button>
         <a href="/health" class="nav-link" target="_blank">ヘルス</a>
       </nav>
     </div>
@@ -276,5 +286,30 @@
   <div class="container">
     {% block content %}{% endblock %}
   </div>
+
+<script>
+async function restartSBV2() {
+  const btn = document.getElementById('restart-btn');
+  if (!confirm('SBV2サーバーを再起動します。\n再起動中（約1分）はエディタ・Appにアクセスできません。\n続けますか？')) return;
+  btn.disabled = true;
+  btn.textContent = '⏳ 再起動中...';
+  try {
+    const res = await fetch('/api/sbv2/restart', { method: 'POST' });
+    if (!res.ok) throw new Error((await res.json()).detail);
+    btn.textContent = '✓ 完了';
+    setTimeout(() => {
+      btn.textContent = '🔄 SBV2再起動';
+      btn.disabled = false;
+    }, 3000);
+  } catch(e) {
+    btn.textContent = '✗ エラー';
+    alert('再起動に失敗しました: ' + e.message);
+    setTimeout(() => {
+      btn.textContent = '🔄 SBV2再起動';
+      btn.disabled = false;
+    }, 3000);
+  }
+}
+</script>
 </body>
 </html>
