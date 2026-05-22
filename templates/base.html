@@ -290,7 +290,7 @@
 <script>
 async function restartSBV2() {
   const btn = document.getElementById('restart-btn');
-  if (!confirm('SBV2サーバーを再起動します。\n再起動中（約1分）はエディタ・Appにアクセスできません。\n続けますか？')) return;
+  if (!confirm('SBV2サーバー（mm-sbv2-sbv2-gpu-1）を再起動します。\n\n⚠️ 再起動中（約1分）はエディタ・Appにアクセスできません。\n⚠️ 学習中のジョブがある場合は実行しないでください。\n\n続けますか？')) return;
   btn.disabled = true;
   btn.textContent = '⏳ 再起動中...';
   try {
