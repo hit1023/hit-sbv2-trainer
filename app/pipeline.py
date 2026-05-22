@@ -72,11 +72,14 @@ def preprocess(model_name: str, epochs: int, batch_size: int, log: LogCallback) 
 
 def train(model_name: str, log: LogCallback) -> int:
     """JP Extra モデルで学習（config は preprocess_all が生成済み）"""
-    # -m には Data/{model_name} を渡す（wavs を Data/{model_name}/wavs で探すため）
+    # CUDA_VISIBLE_DEVICES を明示的に設定する。
+    # mm-sbv2 コンテナは推論サーバー向けに CUDA_VISIBLE_DEVICES="" で起動しているため、
+    # docker exec 経由の学習では bash -c で上書きしないと GPU が見えない。
     return _run([
-        "python", "train_ms_jp_extra.py",
-        "-m", f"Data/{model_name}",
-        "-c", f"Data/{model_name}/config.json",
+        "bash", "-c",
+        f"CUDA_VISIBLE_DEVICES=0 python train_ms_jp_extra.py"
+        f" -m Data/{model_name}"
+        f" -c Data/{model_name}/config.json",
     ], log)
 
 
