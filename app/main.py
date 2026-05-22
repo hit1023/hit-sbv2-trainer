@@ -1,13 +1,15 @@
 import asyncio
 import queue
 import shutil
+import subprocess
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Form, UploadFile, File, Depends, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -18,6 +20,11 @@ from app.database import Base, engine, get_db
 
 # 単発マージタスクのインメモリ管理
 _merge_tasks: dict[str, dict] = {}
+
+# YouTubeダウンロードジョブのインメモリ管理
+_yt_jobs: dict[str, dict] = {}
+_yt_executor = ThreadPoolExecutor(max_workers=2)
+_YT_DOWNLOAD_DIR = Path("/tmp/yt_downloads")
 
 # DB初期化
 Base.metadata.create_all(bind=engine)
@@ -308,6 +315,102 @@ async def merge_task_stream(task_id: str):
                 await asyncio.sleep(0.2)
 
     return StreamingResponse(generate(), media_type="text/event-stream")
+
+
+# ── YouTubeダウンロードページ ─────────────────────────────────────────────
+@app.get("/youtube", response_class=HTMLResponse)
+def youtube_page(request: Request):
+    return templates.TemplateResponse("youtube.html", {"request": request})
+
+
+# ── YouTube ジョブ作成 ────────────────────────────────────────────────────
+@app.post("/api/youtube/jobs")
+async def create_yt_job(request: Request):
+    body = await request.json()
+    url = body.get("url", "").strip()
+    sample_rate = int(body.get("sample_rate", 44100))
+    channels = int(body.get("channels", 2))
+
+    if not url:
+        raise HTTPException(status_code=400, detail="url は必須です")
+    if sample_rate not in (16000, 44100, 48000):
+        sample_rate = 44100
+    if channels not in (1, 2):
+        channels = 2
+
+    job_id = str(uuid.uuid4())
+    _YT_DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = _YT_DOWNLOAD_DIR / f"{job_id}.wav"
+
+    _yt_jobs[job_id] = {"status": "pending", "error": None, "path": out_path}
+
+    # yt-dlp の出力テンプレート: 拡張子はyt-dlpが決定し、WAV変換後に .wav になる
+    out_tmpl = str(_YT_DOWNLOAD_DIR / f"{job_id}.%(ext)s")
+    out_wav  = _YT_DOWNLOAD_DIR / f"{job_id}.wav"
+
+    def _run():
+        _yt_jobs[job_id]["status"] = "running"
+        try:
+            result = subprocess.run(
+                [
+                    "yt-dlp",
+                    "--no-playlist",
+                    "--extract-audio",
+                    "--audio-format", "wav",
+                    "--audio-quality", "0",
+                    "--postprocessor-args",
+                    f"ffmpeg:-ar {sample_rate} -ac {channels}",
+                    "--output", out_tmpl,
+                    url,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=1800,
+            )
+            if result.returncode != 0 or not out_wav.exists():
+                raise RuntimeError(result.stderr[-500:] or "WAV 変換に失敗しました")
+            _yt_jobs[job_id]["path"] = out_wav
+            _yt_jobs[job_id]["status"] = "done"
+        except subprocess.TimeoutExpired:
+            _yt_jobs[job_id]["status"] = "error"
+            _yt_jobs[job_id]["error"] = "タイムアウト（30分）しました"
+        except Exception as e:
+            _yt_jobs[job_id]["status"] = "error"
+            _yt_jobs[job_id]["error"] = str(e)
+
+    _yt_executor.submit(_run)
+    return JSONResponse({"id": job_id})
+
+
+# ── YouTube ジョブステータス取得 ──────────────────────────────────────────
+@app.get("/api/youtube/jobs/{job_id}")
+def get_yt_job(job_id: str):
+    job = _yt_jobs.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return JSONResponse({
+        "id": job_id,
+        "status": job["status"],
+        "error": job.get("error"),
+    })
+
+
+# ── YouTube WAV ダウンロード ───────────────────────────────────────────────
+@app.get("/api/youtube/jobs/{job_id}/download")
+def download_yt_wav(job_id: str):
+    job = _yt_jobs.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job["status"] != "done":
+        raise HTTPException(status_code=400, detail="変換が完了していません")
+    path: Path = job["path"]
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="ファイルが見つかりません")
+    return FileResponse(
+        path=str(path),
+        media_type="audio/wav",
+        filename="audio.wav",
+    )
 
 
 # ── ヘルスチェック ────────────────────────────────────────────────────────

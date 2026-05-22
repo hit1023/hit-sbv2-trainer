@@ -3,69 +3,90 @@
 
 {% block head %}
 <style>
-  .form-card {
-    background: #161616;
-    border: 1px solid #2a2a2a;
-    border-radius: 10px;
-    padding: 2rem;
-    max-width: 600px;
+  .form-wrap {
+    max-width: 620px;
     margin: 0 auto;
   }
-  h2 { margin-bottom: 1.5rem; color: #ccc; font-size: 1.2rem; }
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+  }
+  .form-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 1.8rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
   .field { margin-bottom: 1.2rem; }
-  label { display: block; font-size: 0.85rem; color: #888; margin-bottom: 0.4rem; }
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.45rem;
+  }
   input[type=text], input[type=number] {
     width: 100%;
-    background: #1e1e1e;
-    border: 1px solid #333;
-    color: #e0e0e0;
-    padding: 0.55rem 0.8rem;
-    border-radius: 6px;
-    font-size: 0.95rem;
-  }
-  input[type=text]:focus, input[type=number]:focus {
-    outline: none;
-    border-color: #7c83fd;
-  }
-  .drop-zone {
-    border: 2px dashed #333;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 0.85rem;
     border-radius: 8px;
+    font-size: 0.9rem;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  input[type=text]:focus, input[type=number]:focus { border-color: var(--primary); }
+  input::placeholder { color: var(--text-muted); }
+  .row { display: flex; gap: 1rem; }
+  .row .field { flex: 1; }
+
+  /* ドロップゾーン */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
     padding: 2rem;
     text-align: center;
     cursor: pointer;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, background 0.2s;
+    color: var(--text-muted);
   }
-  .drop-zone:hover, .drop-zone.active { border-color: #7c83fd; }
+  .drop-zone:hover, .drop-zone.active {
+    border-color: var(--primary);
+    background: rgba(124,92,252,0.05);
+  }
   .drop-zone input { display: none; }
-  .drop-zone p { color: #666; font-size: 0.9rem; margin-top: 0.5rem; }
-  #file-list { margin-top: 0.8rem; font-size: 0.85rem; color: #aaa; }
-  .row { display: flex; gap: 1rem; }
-  .row .field { flex: 1; }
-  .actions { margin-top: 1.5rem; display: flex; gap: 1rem; }
+  .drop-zone .dz-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .drop-zone p { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
+  #file-list { margin-top: 0.7rem; font-size: 0.82rem; color: var(--text-sub); line-height: 1.6; }
 
   /* モード選択 */
   .mode-selector {
-    margin-bottom: 1.4rem;
-    border: 1px solid #2a2a2a;
-    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
     overflow: hidden;
   }
   .mode-option {
     display: flex;
     align-items: flex-start;
     gap: 0.9rem;
-    padding: 1rem 1.1rem;
+    padding: 1rem 1.2rem;
     cursor: pointer;
     transition: background 0.15s;
-    border-bottom: 1px solid #222;
+    border-bottom: 1px solid var(--border);
   }
   .mode-option:last-child { border-bottom: none; }
-  .mode-option:hover { background: #1c1c1c; }
+  .mode-option:hover { background: rgba(255,255,255,0.03); }
   .mode-option input[type=radio] { display: none; }
-  .mode-option .radio-dot {
-    width: 18px;
-    height: 18px;
-    border: 2px solid #444;
+  .radio-dot {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border-light);
     border-radius: 50%;
     flex-shrink: 0;
     margin-top: 2px;
@@ -74,149 +95,189 @@
     justify-content: center;
     transition: border-color 0.15s;
   }
-  .mode-option.selected { background: #1a1a2a; }
-  .mode-option.selected .radio-dot {
-    border-color: #7c83fd;
-  }
+  .mode-option.selected { background: rgba(124,92,252,0.06); }
+  .mode-option.selected .radio-dot { border-color: var(--primary); }
   .mode-option.selected .radio-dot::after {
     content: '';
-    width: 8px;
-    height: 8px;
-    background: #7c83fd;
+    width: 8px; height: 8px;
+    background: var(--primary);
     border-radius: 50%;
   }
-  .mode-label { font-size: 0.95rem; color: #ddd; font-weight: 600; }
-  .mode-desc  { font-size: 0.8rem; color: #666; margin-top: 0.2rem; line-height: 1.5; }
+  .mode-label { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+  .mode-desc  { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.55; }
   .mode-badge {
-    font-size: 0.68rem;
+    display: inline-block;
+    font-size: 0.65rem;
     padding: 0.1rem 0.45rem;
     border-radius: 4px;
     margin-left: 0.4rem;
+    font-weight: 700;
     vertical-align: middle;
-    font-weight: 600;
   }
-  .mode-badge-rec  { background: #1a2a0a; color: #81c784; }
-  .mode-badge-edit { background: #2a1a00; color: #ffb74d; }
+  .badge-rec  { background: var(--success-bg); color: var(--success); }
+  .badge-edit { background: var(--warning-bg); color: var(--warning); }
 
   /* マージチェックボックス */
-  .merge-check-row { background: #111; border: 1px solid #2a2a2a; border-radius: 8px; padding: 0.85rem 1rem; }
-  .merge-check-label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; color: #ccc; }
+  .merge-check-wrap {
+    background: rgba(192,132,252,0.06);
+    border: 1px solid rgba(192,132,252,0.18);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+  }
+  .merge-check-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--text);
+    font-weight: 500;
+  }
   .merge-check-label input[type=checkbox] { display: none; }
   .check-box {
     width: 18px; height: 18px; flex-shrink: 0;
-    border: 2px solid #444; border-radius: 4px;
+    border: 2px solid var(--border-light);
+    border-radius: 5px;
     display: flex; align-items: center; justify-content: center;
     transition: all 0.15s;
   }
   .merge-check-label input:checked ~ .check-box {
-    background: #7c83fd; border-color: #7c83fd;
+    background: var(--grad);
+    border-color: transparent;
   }
   .merge-check-label input:checked ~ .check-box::after {
     content: '✓'; color: white; font-size: 11px; font-weight: 700;
   }
+  .merge-badge-tag {
+    background: var(--purple-bg);
+    color: var(--purple);
+    font-size: 0.65rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    font-weight: 700;
+    margin-left: 0.3rem;
+  }
+  .merge-check-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.35rem;
+    padding-left: 1.6rem;
+    line-height: 1.5;
+  }
+
+  /* エラー */
+  .error-box {
+    background: var(--danger-bg);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.85rem;
+    color: var(--danger);
+  }
+
+  .actions { margin-top: 1.6rem; display: flex; gap: 0.8rem; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="form-card">
-  <h2>新規学習ジョブ</h2>
+<div class="form-wrap">
+  <div class="form-card">
+    <div class="form-title">新規学習ジョブ</div>
 
-  {% if error %}
-  <div style="background:#2a0a0a; border:1px solid #5a1010; border-radius:6px;
-              padding:0.75rem 1rem; margin-bottom:1.2rem; font-size:0.88rem; color:#ef9a9a;">
-    ⚠️ {{ error }}
-  </div>
-  {% endif %}
-
-  <form method="post" enctype="multipart/form-data" action="/jobs/new">
-    <input type="hidden" name="mode" id="mode-input" value="full">
-
-    <div class="field">
-      <label>モデル名（スピーカー名）</label>
-      <input type="text" name="model_name" placeholder="例: amitaro_v2" required>
-    </div>
-
-    <div class="row">
-      <div class="field">
-        <label>エポック数</label>
-        <input type="number" name="epochs" value="300" min="1" max="5000">
-      </div>
-      <div class="field">
-        <label>バッチサイズ</label>
-        <input type="number" name="batch_size" value="2" min="1" max="32">
-      </div>
-    </div>
-
-    <div class="field">
-      <label>WAVファイル（複数選択可）</label>
-      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('wav-input').click()">
-        <div>📂 クリックまたはドラッグ&ドロップ</div>
-        <p>.wav ファイルを選択してください</p>
-        <input type="file" id="wav-input" name="wav_files" accept=".wav,.WAV" multiple required>
-      </div>
-      <div id="file-list"></div>
-    </div>
-
-    <div class="field">
-      <label>学習モード</label>
-      <div class="mode-selector">
-        <label class="mode-option selected" id="opt-full" onclick="selectMode('full')">
-          <input type="radio" name="_mode_ui" value="full" checked>
-          <div class="radio-dot"></div>
-          <div>
-            <div class="mode-label">
-              一気通貫で学習
-              <span class="mode-badge mode-badge-rec">推奨</span>
-            </div>
-            <div class="mode-desc">
-              アップロード → VADスライス → 文字起こし → 前処理 → 学習 → MOS評価<br>
-              すべて自動で実行します。
-            </div>
-          </div>
-        </label>
-        <label class="mode-option" id="opt-review" onclick="selectMode('review')">
-          <input type="radio" name="_mode_ui" value="review">
-          <div class="radio-dot"></div>
-          <div>
-            <div class="mode-label">
-              文字起こし後に確認・編集
-              <span class="mode-badge mode-badge-edit">esd.list編集</span>
-            </div>
-            <div class="mode-desc">
-              文字起こし完了後に一時停止します。<br>
-              ブラウザ上で esd.list のテキストを確認・修正してから学習を再開できます。
-            </div>
-          </div>
-        </label>
-      </div>
-    </div>
-
-    {% if merge_enabled %}
-    <div class="field">
-      <div class="merge-check-row">
-        <label class="merge-check-label" for="do-merge-check">
-          <input type="checkbox" name="do_merge" value="1" id="do-merge-check" checked>
-          <span class="check-box"></span>
-          <span>学習完了後にモデルマージを実行する</span>
-          <span style="background:#1a0a2a;color:#ce93d8;font-size:0.68rem;padding:0.1rem 0.45rem;
-                       border-radius:4px;margin-left:0.4rem;font-weight:600;">マージ</span>
-        </label>
-        <div style="font-size:0.78rem;color:#555;margin-top:0.3rem;padding-left:1.6rem;line-height:1.5;">
-          3パターンのマージモデルを自動生成します（female → Anneli / male → jvnv-M2-jp）
-        </div>
-      </div>
-    </div>
+    {% if error %}
+    <div class="error-box">⚠ {{ error }}</div>
     {% endif %}
 
-    <div class="actions">
-      <button type="submit" class="btn btn-primary" id="submit-btn">▶ 学習を開始</button>
-      <a href="/" class="btn btn-secondary">キャンセル</a>
-    </div>
-  </form>
+    <form method="post" enctype="multipart/form-data" action="/jobs/new">
+      <input type="hidden" name="mode" id="mode-input" value="full">
+
+      <div class="field">
+        <label>モデル名（スピーカー名）</label>
+        <input type="text" name="model_name" placeholder="例: amitaro_v2" required>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>エポック数</label>
+          <input type="number" name="epochs" value="300" min="1" max="5000">
+        </div>
+        <div class="field">
+          <label>バッチサイズ</label>
+          <input type="number" name="batch_size" value="2" min="1" max="32">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>WAVファイル（複数選択可）</label>
+        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('wav-input').click()">
+          <div class="dz-icon">📂</div>
+          <div style="font-size:0.88rem; color:var(--text-sub);">クリックまたはドラッグ&ドロップ</div>
+          <p>.wav ファイルを選択してください</p>
+          <input type="file" id="wav-input" name="wav_files" accept=".wav,.WAV" multiple required>
+        </div>
+        <div id="file-list"></div>
+      </div>
+
+      <div class="field">
+        <label>学習モード</label>
+        <div class="mode-selector">
+          <label class="mode-option selected" id="opt-full" onclick="selectMode('full')">
+            <input type="radio" name="_mode_ui" value="full" checked>
+            <div class="radio-dot"></div>
+            <div>
+              <div class="mode-label">
+                一気通貫で学習
+                <span class="mode-badge badge-rec">推奨</span>
+              </div>
+              <div class="mode-desc">
+                アップロード → VADスライス → 文字起こし → 前処理 → 学習 → MOS評価<br>
+                すべて自動で実行します。
+              </div>
+            </div>
+          </label>
+          <label class="mode-option" id="opt-review" onclick="selectMode('review')">
+            <input type="radio" name="_mode_ui" value="review">
+            <div class="radio-dot"></div>
+            <div>
+              <div class="mode-label">
+                文字起こし後に確認・編集
+                <span class="mode-badge badge-edit">esd.list 編集</span>
+              </div>
+              <div class="mode-desc">
+                文字起こし完了後に一時停止します。<br>
+                ブラウザ上で esd.list のテキストを確認・修正してから学習を再開できます。
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      {% if merge_enabled %}
+      <div class="field">
+        <div class="merge-check-wrap">
+          <label class="merge-check-label" for="do-merge-check">
+            <input type="checkbox" name="do_merge" value="1" id="do-merge-check" checked>
+            <span class="check-box"></span>
+            <span>学習完了後にモデルマージを実行する</span>
+            <span class="merge-badge-tag">マージ</span>
+          </label>
+          <div class="merge-check-sub">
+            3パターンのマージモデルを自動生成します（female → Anneli / male → jvnv-M2-jp）
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="submit-btn">▶ 学習を開始</button>
+        <a href="/" class="btn btn-secondary">キャンセル</a>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
-  // ── ファイルドロップゾーン ──
   const input = document.getElementById('wav-input');
   const zone  = document.getElementById('drop-zone');
   const list  = document.getElementById('file-list');
@@ -234,12 +295,11 @@
   function updateList() {
     const files = Array.from(input.files);
     list.innerHTML = files.length
-      ? `<strong>${files.length} ファイル選択済み</strong><br>` +
-        files.map(f => `${f.name} (${(f.size/1024).toFixed(0)} KB)`).join('<br>')
+      ? `<strong style="color:var(--text-sub);">${files.length} ファイル選択済み</strong><br>` +
+        files.map(f => `<span style="color:var(--text-muted);">${f.name} (${(f.size/1024).toFixed(0)} KB)</span>`).join('<br>')
       : '';
   }
 
-  // ── モード選択 ──
   function selectMode(mode) {
     document.getElementById('mode-input').value = mode;
     document.getElementById('opt-full').classList.toggle('selected', mode === 'full');

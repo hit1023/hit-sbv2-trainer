@@ -5,72 +5,253 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}SBV2 Trainer{% endblock %}</title>
   <style>
+    /* ─── Design Tokens ─── */
+    :root {
+      --bg:           #0d0e17;
+      --surface:      #13141f;
+      --card:         #191a2c;
+      --card-hover:   #1e1f33;
+      --border:       rgba(255,255,255,0.07);
+      --border-light: rgba(255,255,255,0.12);
+      --primary:      #7c5cfc;
+      --primary-2:    #5c8dfc;
+      --grad:         linear-gradient(135deg, #7c5cfc 0%, #5c8dfc 100%);
+      --grad-h:       linear-gradient(135deg, #8d6dfd 0%, #6d9efd 100%);
+      --text:         #e2e2f0;
+      --text-sub:     #9494b8;
+      --text-muted:   #5a5a80;
+      --success:      #4ade80;
+      --success-bg:   rgba(74,222,128,0.1);
+      --warning:      #fb923c;
+      --warning-bg:   rgba(251,146,60,0.1);
+      --danger:       #f87171;
+      --danger-bg:    rgba(248,113,113,0.1);
+      --info:         #60a5fa;
+      --info-bg:      rgba(96,165,250,0.1);
+      --purple:       #c084fc;
+      --purple-bg:    rgba(192,132,252,0.1);
+      --teal:         #2dd4bf;
+      --teal-bg:      rgba(45,212,191,0.1);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
-    a { color: #4fc3f7; text-decoration: none; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--info); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
+    /* ─── Header ─── */
     header {
-      background: #1a1a2e;
-      border-bottom: 1px solid #2a2a4a;
-      padding: 0.75rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13,14,23,0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      height: 54px;
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 2rem;
     }
-    header h1 { font-size: 1.2rem; color: #7c83fd; font-weight: 700; }
-    header nav { margin-left: auto; display: flex; gap: 1rem; font-size: 0.9rem; }
-
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.6rem;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 600;
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      flex-shrink: 0;
     }
-    .badge-pending      { background: #2d2d00; color: #ffd740; }
-    .badge-uploading    { background: #1a2a3a; color: #64b5f6; }
-    .badge-slicing      { background: #1a2a3a; color: #64b5f6; }
-    .badge-transcribing { background: #1a2a3a; color: #64b5f6; }
-    .badge-preprocessing{ background: #1a2a3a; color: #64b5f6; }
-    .badge-training     { background: #1a1a40; color: #ce93d8; }
-    .badge-evaluating   { background: #1a2a3a; color: #80cbc4; }
-    .badge-completed    { background: #0a2a0a; color: #66bb6a; }
-    .badge-failed       { background: #2a0a0a; color: #ef5350; }
-    .badge-cancelled    { background: #2a2a2a; color: #9e9e9e; }
-    .badge-waiting_edit { background: #2a1a00; color: #ffb74d; }
-    .badge-resuming     { background: #1a2a3a; color: #64b5f6; }
-    .badge-merging      { background: #1a0a2a; color: #ce93d8; }
+    .logo:hover { text-decoration: none; }
+    .logo-icon { font-size: 1.25rem; line-height: 1; }
+    .logo-text {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
 
-    .container { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+    /* ─── Nav ─── */
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 0.1rem;
+      margin-left: auto;
+    }
+    .nav-link {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+    .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); text-decoration: none; }
+    .nav-link.active { color: var(--text); }
+    .nav-link.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0.5rem;
+      right: 0.5rem;
+      height: 2px;
+      background: var(--grad);
+      border-radius: 2px 2px 0 0;
+    }
 
+    /* ドロップダウン */
+    .nav-dropdown { position: relative; }
+    .nav-dropdown > .nav-link .caret {
+      font-size: 0.65rem;
+      transition: transform 0.15s;
+      opacity: 0.6;
+    }
+    .nav-dropdown:hover > .nav-link .caret { transform: rotate(180deg); }
+    .nav-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 170px;
+      background: var(--card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 0.4rem;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .nav-dropdown:hover .nav-dropdown-menu {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .nav-dropdown-menu a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      text-decoration: none;
+      transition: all 0.1s;
+    }
+    .nav-dropdown-menu a:hover { background: rgba(255,255,255,0.07); color: var(--text); }
+    .nav-dropdown-menu .sep {
+      height: 1px;
+      background: var(--border);
+      margin: 0.3rem 0.4rem;
+    }
+
+    /* ─── Container ─── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* ─── Buttons ─── */
     .btn {
-      display: inline-block;
-      padding: 0.5rem 1.2rem;
-      border-radius: 6px;
-      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
       font-weight: 600;
       cursor: pointer;
       border: none;
-      transition: opacity 0.2s;
+      transition: all 0.15s;
+      text-decoration: none;
+      white-space: nowrap;
+      line-height: 1.4;
     }
-    .btn:hover { opacity: 0.85; }
-    .btn-primary  { background: #7c83fd; color: #fff; }
-    .btn-danger   { background: #ef5350; color: #fff; }
-    .btn-secondary{ background: #333; color: #ccc; }
+    .btn:hover { text-decoration: none; }
+    .btn-primary {
+      background: var(--grad);
+      color: #fff;
+      box-shadow: 0 2px 16px rgba(124,92,252,0.3);
+    }
+    .btn-primary:hover { background: var(--grad-h); box-shadow: 0 4px 24px rgba(124,92,252,0.5); }
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(248,113,113,0.25);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,0.2); }
+    .btn-secondary {
+      background: rgba(255,255,255,0.06);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+    /* ─── Badges ─── */
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .badge-pending      { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+    .badge-uploading    { background: var(--info-bg);    color: var(--info); }
+    .badge-slicing      { background: var(--info-bg);    color: var(--info); }
+    .badge-transcribing { background: var(--info-bg);    color: var(--info); }
+    .badge-preprocessing{ background: var(--info-bg);    color: var(--info); }
+    .badge-training     { background: var(--purple-bg);  color: var(--purple); }
+    .badge-evaluating   { background: var(--teal-bg);    color: var(--teal); }
+    .badge-merging      { background: var(--purple-bg);  color: var(--purple); }
+    .badge-completed    { background: var(--success-bg); color: var(--success); }
+    .badge-failed       { background: var(--danger-bg);  color: var(--danger); }
+    .badge-cancelled    { background: rgba(255,255,255,0.06); color: var(--text-muted); }
+    .badge-waiting_edit { background: var(--warning-bg); color: var(--warning); }
+    .badge-resuming     { background: var(--info-bg);    color: var(--info); }
   </style>
   {% block head %}{% endblock %}
 </head>
 <body>
   <header>
-    <h1>🎙 SBV2 Trainer</h1>
-    <nav>
-      <a href="/">ジョブ一覧</a>
-      <a href="/jobs/new">新規ジョブ</a>
-      <a href="/merge-models">🔀 マージ</a>
-      <a href="/convert">🔄 AIVM変換</a>
-      <a href="/health" target="_blank">ヘルス</a>
-    </nav>
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <span class="logo-icon">🎙</span>
+        <span class="logo-text">SBV2 Trainer</span>
+      </a>
+      <nav>
+        <a href="/" class="nav-link">ジョブ一覧</a>
+        <a href="/jobs/new" class="nav-link">＋ 新規ジョブ</a>
+        <a href="/merge-models" class="nav-link">🔀 マージ</a>
+        <div class="nav-dropdown">
+          <span class="nav-link">🔧 ツール <span class="caret">▼</span></span>
+          <div class="nav-dropdown-menu">
+            <a href="/youtube">▶ YouTube → WAV</a>
+            <div class="sep"></div>
+            <a href="/convert">🔄 AIVM変換</a>
+          </div>
+        </div>
+        <a href="/health" class="nav-link" target="_blank">ヘルス</a>
+      </nav>
+    </div>
   </header>
   <div class="container">
     {% block content %}{% endblock %}

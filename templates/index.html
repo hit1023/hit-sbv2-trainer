@@ -3,87 +3,130 @@
 
 {% block head %}
 <style>
-  .toolbar {
+  .page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
   }
-  .docker-status {
-    font-size: 0.85rem;
-    padding: 0.3rem 0.8rem;
-    border-radius: 6px;
-    background: {{ '#0a2a0a' if docker_ok else '#2a0a0a' }};
-    color: {{ '#66bb6a' if docker_ok else '#ef5350' }};
+  .page-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+  .docker-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.85rem;
+    border-radius: 9999px;
+    letter-spacing: 0.02em;
+  }
+  .docker-pill.ok  { background: var(--success-bg); color: var(--success); }
+  .docker-pill.err { background: var(--danger-bg);  color: var(--danger); }
+  .docker-pill .dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+  .docker-pill.ok  .dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .docker-pill.err .dot { background: var(--danger); }
+
+  .jobs-table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
   }
   table { width: 100%; border-collapse: collapse; }
-  th, td {
-    padding: 0.75rem 1rem;
+  th {
+    padding: 0.75rem 1.1rem;
     text-align: left;
-    border-bottom: 1px solid #222;
-    font-size: 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
   }
-  th { color: #888; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
-  tr:hover td { background: #161616; }
-  .empty { text-align: center; color: #555; padding: 3rem; }
+  td {
+    padding: 0.8rem 1.1rem;
+    font-size: 0.875rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover td { background: rgba(255,255,255,0.025); }
+
+  .empty {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .empty p { margin-bottom: 1.5rem; font-size: 0.9rem; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="toolbar">
-  <h2 style="font-size:1.3rem; color:#aaa;">ジョブ一覧</h2>
-  <div style="display:flex; gap:1rem; align-items:center;">
-    <span class="docker-status">
-      {{ '✓ GPU server 接続中' if docker_ok else '✗ GPU server 未接続' }}
+<div class="page-header">
+  <h2 class="page-title">ジョブ一覧</h2>
+  <div style="display:flex; gap:0.75rem; align-items:center;">
+    <span class="docker-pill {{ 'ok' if docker_ok else 'err' }}">
+      <span class="dot"></span>
+      {{ 'GPU server 接続中' if docker_ok else 'GPU server 未接続' }}
     </span>
-    <a href="/jobs/new" class="btn btn-primary">+ 新規ジョブ</a>
+    <a href="/jobs/new" class="btn btn-primary">＋ 新規ジョブ</a>
   </div>
 </div>
 
 {% if jobs %}
-<table>
-  <thead>
-    <tr>
-      <th>#</th>
-      <th>モデル名</th>
-      <th>ステータス</th>
-      <th>WAV数</th>
-      <th>MOS</th>
-      <th>作成日時</th>
-      <th>完了日時</th>
-      <th></th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for job in jobs %}
-    <tr>
-      <td><a href="/jobs/{{ job.id }}">{{ job.id }}</a></td>
-      <td><a href="/jobs/{{ job.id }}"><strong>{{ job.model_name }}</strong></a></td>
-      <td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
-      <td>{{ job.wav_count }}</td>
-      <td>{{ '%.3f' % job.mos_score if job.mos_score else '-' }}</td>
-      <td style="color:#666; font-size:0.8rem;">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-      <td style="color:#666; font-size:0.8rem;">
-        {{ job.completed_at.strftime('%Y-%m-%d %H:%M') if job.completed_at else '-' }}
-      </td>
-      <td>
-        {% if job.status in ('completed', 'failed', 'cancelled') %}
-        <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;"
-              onsubmit="return confirm('Job #{{ job.id }} を削除しますか？')">
-          <button type="submit" class="btn btn-danger" style="padding:0.25rem 0.7rem; font-size:0.8rem;">
-            🗑
-          </button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="jobs-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>モデル名</th>
+        <th>ステータス</th>
+        <th>WAV</th>
+        <th>MOS</th>
+        <th>作成</th>
+        <th>完了</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td><a href="/jobs/{{ job.id }}" style="color:var(--text-muted); font-family:monospace;">#{{ job.id }}</a></td>
+        <td><a href="/jobs/{{ job.id }}" style="color:var(--text); font-weight:600;">{{ job.model_name }}</a></td>
+        <td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
+        <td style="color:var(--text-sub);">{{ job.wav_count }}</td>
+        <td style="color:var(--text-sub); font-family:monospace;">{{ '%.3f' % job.mos_score if job.mos_score else '—' }}</td>
+        <td style="color:var(--text-muted); font-size:0.8rem;">{{ job.created_at.strftime('%m/%d %H:%M') }}</td>
+        <td style="color:var(--text-muted); font-size:0.8rem;">
+          {{ job.completed_at.strftime('%m/%d %H:%M') if job.completed_at else '—' }}
+        </td>
+        <td>
+          {% if job.status in ('completed', 'failed', 'cancelled') %}
+          <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;"
+                onsubmit="return confirm('Job #{{ job.id }} を削除しますか？')">
+            <button type="submit" class="btn btn-danger" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
+              🗑
+            </button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% else %}
 <div class="empty">
   <p>まだジョブがありません。</p>
-  <br>
   <a href="/jobs/new" class="btn btn-primary">最初のジョブを作成</a>
 </div>
 {% endif %}

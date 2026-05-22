@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+{% block title %}YouTube → WAV - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .yt-wrap { max-width: 640px; }
+
+  .page-head {
+    margin-bottom: 1.8rem;
+  }
+  .page-head h2 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+  .page-head p  { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+  .yt-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.6rem;
+    margin-bottom: 1rem;
+  }
+  .yt-card-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* URL入力 */
+  .url-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .url-row:focus-within { border-color: var(--primary); }
+  .url-icon { padding: 0 0.85rem; color: var(--text-muted); font-size: 1rem; flex-shrink: 0; }
+  .url-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    padding: 0.65rem 0.5rem;
+    font-size: 0.9rem;
+    outline: none;
+  }
+  .url-row input::placeholder { color: var(--text-muted); }
+
+  /* 設定行 */
+  .settings-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    flex-wrap: wrap;
+  }
+  .settings-row > div { flex: 1; min-width: 140px; }
+  .settings-row label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+  }
+  select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  select:focus { border-color: var(--primary); }
+
+  /* 実行ボタン */
+  #start-btn {
+    width: 100%;
+    margin-top: 1.1rem;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, #cc2222, #ff4444);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    box-shadow: 0 2px 16px rgba(200,40,40,0.3);
+  }
+  #start-btn:hover:not(:disabled) { opacity: 0.88; }
+  #start-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+
+  /* ジョブステータス */
+  .job-status-card {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.4rem;
+    margin-bottom: 1rem;
+  }
+  .job-status-card.visible { display: block; }
+
+  .status-header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.8rem;
+  }
+  .status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-dot.pending  { background: var(--text-muted); }
+  .status-dot.running  { background: var(--warning); animation: pulse 1s infinite; box-shadow: 0 0 8px var(--warning); }
+  .status-dot.done     { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .status-dot.error    { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .status-label { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+  .status-job-id { font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 0.2rem; }
+
+  .progress-track {
+    height: 3px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 0.8rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #cc2222, #ff6b6b);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.4s;
+  }
+  .progress-fill.indeterminate {
+    width: 50% !important;
+    animation: slide 1.4s ease-in-out infinite;
+  }
+  @keyframes slide { 0%{transform:translateX(-150%)} 100%{transform:translateX(300%)} }
+
+  .error-text { font-size: 0.82rem; color: var(--danger); margin-top: 0.6rem; word-break: break-word; }
+
+  .dl-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 0.7rem;
+    width: 100%;
+    background: var(--success-bg);
+    border: 1px solid rgba(74,222,128,0.3);
+    border-radius: 10px;
+    color: var(--success);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .dl-btn:hover { background: rgba(74,222,128,0.2); }
+
+  /* 履歴 */
+  .history-card {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .history-card.visible { display: block; }
+  .history-header {
+    padding: 0.75rem 1.2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    font-size: 0.82rem;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-url { flex: 1; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-badge {
+    font-size: 0.68rem; font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+  .h-badge.done    { background: var(--success-bg); color: var(--success); }
+  .h-badge.error   { background: var(--danger-bg);  color: var(--danger); }
+  .h-badge.running { background: var(--warning-bg); color: var(--warning); }
+  .h-badge.pending { background: rgba(255,255,255,0.05); color: var(--text-muted); }
+  .h-dl { color: var(--success); cursor: pointer; font-size: 0.8rem; white-space: nowrap; flex-shrink: 0; }
+  .h-dl:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="yt-wrap">
+  <div class="page-head">
+    <h2>▶ YouTube → WAV</h2>
+    <p>YouTube の URL を入力するとバックグラウンドで変換し、完了後にダウンロードできます</p>
+  </div>
+
+  <!-- 入力カード -->
+  <div class="yt-card">
+    <div class="yt-card-title">🔗 変換設定</div>
+
+    <div class="url-row">
+      <span class="url-icon">▶</span>
+      <input type="text" id="url-input"
+             placeholder="https://www.youtube.com/watch?v=..."
+             onkeydown="if(event.key==='Enter') startJob()">
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <label>サンプルレート</label>
+        <select id="sr">
+          <option value="16000">16 kHz（音声認識向け）</option>
+          <option value="44100" selected>44.1 kHz（標準）</option>
+          <option value="48000">48 kHz（高音質）</option>
+        </select>
+      </div>
+      <div>
+        <label>チャンネル</label>
+        <select id="ch">
+          <option value="1">モノラル</option>
+          <option value="2" selected>ステレオ</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="start-btn" onclick="startJob()">変換ジョブを開始</button>
+  </div>
+
+  <!-- ジョブステータス -->
+  <div class="job-status-card" id="job-card">
+    <div class="status-header">
+      <span class="status-dot" id="status-dot"></span>
+      <span class="status-label" id="status-label">待機中...</span>
+    </div>
+    <div class="status-job-id" id="status-job-id"></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="error-text" id="error-text"></div>
+    <button class="dl-btn" id="dl-btn" style="display:none;" onclick="downloadCurrent()">
+      📥 WAV をダウンロード
+    </button>
+  </div>
+
+  <!-- 履歴 -->
+  <div class="history-card" id="history-card">
+    <div class="history-header">変換履歴</div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<script>
+  const jobHistory = [];
+  let currentJobId = null;
+  let pollTimer = null;
+
+  async function startJob() {
+    const url = document.getElementById('url-input').value.trim();
+    const sr  = parseInt(document.getElementById('sr').value);
+    const ch  = parseInt(document.getElementById('ch').value);
+    if (!url) { alert('URL を入力してください'); return; }
+
+    const btn = document.getElementById('start-btn');
+    btn.disabled = true;
+    document.getElementById('dl-btn').style.display = 'none';
+    document.getElementById('error-text').textContent = '';
+    showStatus('pending', 'ジョブを送信中...', null);
+
+    try {
+      const res = await fetch('/api/youtube/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, sample_rate: sr, channels: ch }),
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'エラー'); }
+      const job = await res.json();
+      currentJobId = job.id;
+      jobHistory.unshift({ id: job.id, url, status: 'pending' });
+      renderHistory();
+      startPolling(job.id);
+    } catch(e) {
+      showStatus('error', 'エラー', e.message);
+      btn.disabled = false;
+    }
+  }
+
+  function startPolling(jobId) {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => poll(jobId), 2000);
+  }
+
+  async function poll(jobId) {
+    try {
+      const res = await fetch(`/api/youtube/jobs/${jobId}`);
+      if (!res.ok) return;
+      const job = await res.json();
+
+      const h = jobHistory.find(x => x.id === jobId);
+      if (h) h.status = job.status;
+      renderHistory();
+      if (jobId !== currentJobId) return;
+
+      if (job.status === 'pending') {
+        showStatus('pending', 'キュー待ち...', null);
+      } else if (job.status === 'running') {
+        showStatus('running', '変換中...', null);
+      } else if (job.status === 'done') {
+        clearInterval(pollTimer);
+        showStatus('done', '変換完了！', null);
+        document.getElementById('dl-btn').style.display = '';
+        document.getElementById('start-btn').disabled = false;
+      } else if (job.status === 'error') {
+        clearInterval(pollTimer);
+        showStatus('error', 'エラーが発生しました', job.error);
+        document.getElementById('start-btn').disabled = false;
+      }
+    } catch(_) {}
+  }
+
+  function showStatus(status, label, errMsg) {
+    document.getElementById('job-card').classList.add('visible');
+    const dot = document.getElementById('status-dot');
+    dot.className = 'status-dot ' + status;
+    document.getElementById('status-label').textContent = label;
+    document.getElementById('status-job-id').textContent = currentJobId ? 'Job: ' + currentJobId : '';
+    const fill = document.getElementById('progress-fill');
+    fill.className = status === 'running' || status === 'pending' ? 'progress-fill indeterminate'
+                   : status === 'done' ? 'progress-fill' : 'progress-fill';
+    if (status === 'done') fill.style.width = '100%';
+    else if (status !== 'running' && status !== 'pending') fill.style.width = '0%';
+    document.getElementById('error-text').textContent = errMsg || '';
+  }
+
+  function downloadCurrent() {
+    if (!currentJobId) return;
+    triggerDownload(currentJobId);
+  }
+  function triggerDownload(jobId) {
+    const a = document.createElement('a');
+    a.href = `/api/youtube/jobs/${jobId}/download`;
+    a.download = 'audio.wav';
+    a.click();
+  }
+
+  function renderHistory() {
+    if (jobHistory.length === 0) return;
+    document.getElementById('history-card').classList.add('visible');
+    const labels = { pending:'待機', running:'変換中', done:'完了', error:'エラー' };
+    document.getElementById('history-list').innerHTML = jobHistory.map(j => `
+      <div class="history-item">
+        <span class="h-badge ${j.status}">${labels[j.status] || j.status}</span>
+        <span class="history-url" title="${j.url}">${j.url}</span>
+        ${j.status === 'done' ? `<span class="h-dl" onclick="triggerDownload('${j.id}')">📥 DL</span>` : ''}
+      </div>
+    `).join('');
+  }
+</script>
+{% endblock %}
