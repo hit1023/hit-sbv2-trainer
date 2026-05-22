@@ -92,6 +92,22 @@
   .toggle-label { font-size: 0.82rem; color: var(--text-muted); cursor: pointer; }
   input[type=checkbox].slerp-toggle { accent-color: var(--primary); cursor: pointer; }
 
+  /* ヒント */
+  .hint {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 0.35rem;
+    line-height: 1.55;
+  }
+  .hint strong { color: var(--text-sub); font-weight: 600; }
+  .param-hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 0.9rem;
+    margin-top: -0.3rem;
+    line-height: 1.5;
+  }
+
   /* ログ */
   .log-box {
     background: rgba(0,0,0,0.4);
@@ -121,9 +137,9 @@
 
 {% block content %}
 <div style="margin-bottom:1.2rem;">
-  <h2 style="font-size:1.2rem; color:#ccc;">🔀 モデルマージ</h2>
-  <p style="font-size:0.82rem; color:#555; margin-top:0.3rem;">
-    学習済みモデルとベースモデルをカスタムパラメータでマージします。
+  <h2 style="font-size:1.2rem; color:var(--text);">🔀 モデルマージ</h2>
+  <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.3rem;">
+    学習済みモデル（A）とベースモデル（B）を指定の比率でブレンドします。A の個性を残しつつ B の安定感を加えるのが基本的な使い方です。
   </p>
 </div>
 
@@ -136,20 +152,26 @@
       <select id="model-a">
         <option value="">読み込み中...</option>
       </select>
+      <div class="hint">あなたが学習させた声のモデル。このモデルの個性を元に、B とブレンドします。</div>
     </div>
     <div class="field">
       <label>モデル B（ベースモデル）</label>
       <select id="model-b">
         <option value="">読み込み中...</option>
       </select>
+      <div class="hint">マージ先のベースモデル。Anneli（女声）や jvnv-M2-jp（男声）など、安定した品質のモデルを選ぶと効果的です。</div>
     </div>
     <div class="field">
       <label>出力名</label>
       <input type="text" id="output-name" placeholder="例: 0522_mix_myvoice_female_1">
+      <div class="hint">生成されるマージモデルのファイル名。モデルAを選択すると自動入力されます。</div>
     </div>
     <div class="toggle-row">
       <input type="checkbox" class="slerp-toggle" id="use-slerp">
-      <label class="toggle-label" for="use-slerp">SLERP 補間を使用（通常は OFF 推奨）</label>
+      <label class="toggle-label" for="use-slerp">SLERP 補間を使用</label>
+    </div>
+    <div class="hint" style="margin-top:0.4rem; padding-left:1.5rem;">
+      通常の線形補間（LERP）より滑らかにブレンドされますが、計算が重く結果の差は微妙です。<strong>迷ったら OFF のままでOK。</strong>
     </div>
   </div>
 
@@ -159,10 +181,15 @@
 
     <!-- プリセット -->
     <div class="presets">
-      <span style="font-size:0.78rem;color:#555;align-self:center;">プリセット:</span>
-      <button class="preset-btn" onclick="setPreset(0)">パターン1</button>
+      <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">プリセット:</span>
+      <button class="preset-btn" onclick="setPreset(0)">パターン1（控えめ）</button>
       <button class="preset-btn" onclick="setPreset(1)">パターン2</button>
       <button class="preset-btn" onclick="setPreset(2)">パターン3（推奨）</button>
+    </div>
+
+    <div class="param-hint">
+      各パラメータは <strong>モデル A からモデル B へどれだけ寄せるか</strong> の割合（0 = A のまま、1 = B に完全移行）。
+      小さい値から試して、聴き比べながら調整するのがおすすめです。
     </div>
 
     <div class="param-row">
@@ -172,6 +199,8 @@
       <input type="number" class="param-val" id="voice-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('voice')">
     </div>
+    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">声色・音色全体のブレンド率。最も影響が大きいパラメータです。</div>
+
     <div class="param-row">
       <label>ピッチ pitch</label>
       <input type="range" id="pitch" min="0" max="1" step="0.05" value="0.1"
@@ -179,6 +208,8 @@
       <input type="number" class="param-val" id="pitch-val" min="0" max="1" step="0.05" value="0.10"
              oninput="syncSlider('pitch')">
     </div>
+    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">音の高さ（声の低さ・高さ）の傾向。変えすぎると不自然になりやすいので小さめ推奨。</div>
+
     <div class="param-row">
       <label>スタイル style</label>
       <input type="range" id="style" min="0" max="1" step="0.05" value="0.2"
@@ -186,6 +217,8 @@
       <input type="number" class="param-val" id="style-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('style')">
     </div>
+    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">感情・抑揚の表現傾向。B のスタイルを取り込むことで発話が安定する場合があります。</div>
+
     <div class="param-row">
       <label>テンポ tempo</label>
       <input type="range" id="tempo" min="0" max="1" step="0.05" value="0.2"
@@ -193,6 +226,7 @@
       <input type="number" class="param-val" id="tempo-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('tempo')">
     </div>
+    <div class="hint" style="margin:-0.4rem 0 0.2rem 0; padding-left:0;">話す速度・リズムの傾向。B に近づけることで読み上げ速度が安定しやすくなります。</div>
   </div>
 </div>
 

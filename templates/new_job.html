@@ -31,6 +31,13 @@
     letter-spacing: 0.06em;
     margin-bottom: 0.45rem;
   }
+  .hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+    line-height: 1.55;
+  }
+  .hint strong { color: var(--text-sub); font-weight: 600; }
   input[type=text], input[type=number] {
     width: 100%;
     background: var(--surface);
@@ -195,16 +202,25 @@
       <div class="field">
         <label>モデル名（スピーカー名）</label>
         <input type="text" name="model_name" placeholder="例: amitaro_v2" required>
+        <div class="hint">学習結果の保存フォルダ名になります。英数字・アンダースコア推奨。同名のジョブが実行中の場合は登録できません。</div>
       </div>
 
       <div class="row">
         <div class="field">
           <label>エポック数</label>
           <input type="number" name="epochs" value="300" min="1" max="5000">
+          <div class="hint">
+            学習データを何周するか。多いほど声質が安定しますが時間もかかります。<br>
+            <strong>目安:</strong> 音声30分未満 → 100〜200、30分以上 → 300〜500。多すぎると過学習になることも。
+          </div>
         </div>
         <div class="field">
           <label>バッチサイズ</label>
           <input type="number" name="batch_size" value="2" min="1" max="32">
+          <div class="hint">
+            1回の学習で同時処理するサンプル数。大きいほど学習が安定しますが、GPUメモリを多く使います。<br>
+            <strong>目安:</strong> VRAM 8GB → 2〜4、16GB → 4〜8。迷ったら 2 のままでOK。
+          </div>
         </div>
       </div>
 
@@ -217,6 +233,10 @@
           <input type="file" id="wav-input" name="wav_files" accept=".wav,.WAV" multiple required>
         </div>
         <div id="file-list"></div>
+        <div class="hint">
+          <strong>推奨:</strong> 合計15〜60分、1ファイル5〜15秒のクリーンな音声。<br>
+          アップロード後、VADで自動スライス → Whisper文字起こし → 学習の順で処理されます。サンプルレートは自動でリサンプリングされます（44.1kHz推奨）。
+        </div>
       </div>
 
       <div class="field">
