@@ -4,12 +4,14 @@
 
 ステータス遷移:
   [full mode]
-    pending → uploading → slicing → transcribing → preprocessing → training → evaluating → completed
+    pending → uploading → slicing → transcribing → preprocessing → training → evaluating → [merging →] completed
 
   [review mode]
     pending → uploading → slicing → transcribing → waiting_edit
                                                          ↓ (ユーザーがesd.listを編集して再開)
-                                                      resuming → preprocessing → training → evaluating → completed
+                                                      resuming → preprocessing → training → evaluating → [merging →] completed
+
+  ※ merging は MERGE_API_URL が設定されている場合のみ実行
 """
 import threading
 import time
@@ -18,6 +20,7 @@ from pathlib import Path
 
 from app import crud, notifier, pipeline, trainer
 from app.config import settings
+from app.database import SessionLocal
 from app.database import SessionLocal
 
 _stop_event = threading.Event()
@@ -78,12 +81,14 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         # ステップ 4〜6: 前処理・学習・評価
         # (from_step=1 の full mode、または from_step=4 の resume)
         # ────────────────────────────────────────────────
+        total_steps = 7 if settings.MERGE_API_URL else 6
+
         if from_step == 4:
             log("\n[再開] esd.list の確認が完了しました。前処理から再開します。\n")
 
         # --- 4. 前処理 ---
         crud.update_status(db, job, "preprocessing")
-        log(f"[step 4/6] 前処理中 (epochs={job.epochs}, batch={job.batch_size})...\n")
+        log(f"[step 4/{total_steps}] 前処理中 (epochs={job.epochs}, batch={job.batch_size})...\n")
         # SBV2 は /app/pretrained_jp_extra を参照するためコピーを確保
         pipeline.setup_pretrained_dir(log)
         code = pipeline.preprocess(job.model_name, job.epochs, job.batch_size, log)
@@ -92,18 +97,25 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
 
         # --- 5. 学習 ---
         crud.update_status(db, job, "training")
-        log("[step 5/6] 学習中...\n")
+        log(f"[step 5/{total_steps}] 学習中...\n")
         code = pipeline.train(job.model_name, log)
         if code != 0:
             raise RuntimeError(f"train failed (exit {code})")
 
         # --- 6. MOS評価 ---
+        total_steps = 7 if settings.MERGE_API_URL else 6
         crud.update_status(db, job, "evaluating")
-        log("[step 6/6] MOS評価中...\n")
+        log(f"[step 6/{total_steps}] MOS評価中...\n")
         mos = pipeline.evaluate_mos(job.model_name, log)
         if mos is not None:
             crud.set_mos(db, job, mos)
             log(f"  → MOS score: {mos:.4f}\n")
+
+        # --- 7. モデルマージ（MERGE_API_URL 設定時のみ） ---
+        if settings.MERGE_API_URL:
+            crud.update_status(db, job, "merging")
+            log(f"[step 7/{total_steps}] モデルマージ中...\n")
+            pipeline.merge(job.model_name, log)
 
         # --- 完了 ---
         pipeline.cleanup(job.model_name, log)

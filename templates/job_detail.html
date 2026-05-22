@@ -149,9 +149,14 @@
 
 {% block content %}
 {% if job.mode == 'review' %}
-  {% set steps = ['uploading','slicing','transcribing','waiting_edit','preprocessing','training','evaluating','completed'] %}
+  {% set _base = ['uploading','slicing','transcribing','waiting_edit','preprocessing','training','evaluating'] %}
 {% else %}
-  {% set steps = ['uploading','slicing','transcribing','preprocessing','training','evaluating','completed'] %}
+  {% set _base = ['uploading','slicing','transcribing','preprocessing','training','evaluating'] %}
+{% endif %}
+{% if merge_enabled %}
+  {% set steps = _base + ['merging','completed'] %}
+{% else %}
+  {% set steps = _base + ['completed'] %}
 {% endif %}
 {% set step_idx = steps.index(job.status) if job.status in steps else -1 %}
 
