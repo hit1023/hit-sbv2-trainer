@@ -385,6 +385,17 @@
     btn.textContent = mode === 'review' ? '📝 文字起こし後に確認' : '▶ 学習を開始';
   }
 
+  // 既知モデルのラベル・グループ定義
+  const MODEL_META = {
+    'jvnv-M1-jp': { label: 'jvnv-M1-jp（男性①）',  group: '男性モデル' },
+    'jvnv-M2-jp': { label: 'jvnv-M2-jp（男性②・推奨）', group: '男性モデル' },
+    'jvnv-F1-jp': { label: 'jvnv-F1-jp（女性①）',  group: '女性モデル' },
+    'jvnv-F2-jp': { label: 'jvnv-F2-jp（女性②）',  group: '女性モデル' },
+    'Anneli':      { label: 'Anneli（女性）',         group: '女性モデル' },
+    'koharune-ami':{ label: 'koharune-ami（女性）',   group: '女性モデル' },
+    'amitaro':     { label: 'amitaro（女性）',        group: '女性モデル' },
+  };
+
   // ベースモデル一覧を非同期ロード
   (async function loadPretrainedModels() {
     const sel = document.getElementById('pretrained-model-sel');
@@ -398,14 +409,34 @@
         msg.textContent = '⚠ モデルが見つかりません（Docker未接続の可能性）';
         return;
       }
+
+      // グループ別に振り分け
+      const groups = {};
       for (const m of models) {
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = m;
-        sel.appendChild(opt);
+        const dir = m.split('/')[0];
+        const meta = MODEL_META[dir];
+        const groupName = meta ? meta.group : 'その他';
+        if (!groups[groupName]) groups[groupName] = [];
+        groups[groupName].push({ value: m, label: meta ? meta.label : m });
       }
-      msg.textContent = `${models.length} モデルを読み込みました`;
-      setTimeout(() => msg.style.display = 'none', 2000);
+
+      // グループ順（男性 → 女性 → その他）
+      const ORDER = ['男性モデル', '女性モデル', 'その他'];
+      for (const gName of ORDER) {
+        if (!groups[gName]) continue;
+        const grp = document.createElement('optgroup');
+        grp.label = gName;
+        for (const { value, label } of groups[gName]) {
+          const opt = document.createElement('option');
+          opt.value = value;
+          opt.textContent = label;
+          grp.appendChild(opt);
+        }
+        sel.appendChild(grp);
+      }
+
+      msg.textContent = '読み込み完了';
+      setTimeout(() => msg.style.display = 'none', 1500);
     } catch(e) {
       msg.textContent = '⚠ モデル一覧の取得に失敗しました（Docker未接続の可能性）';
       msg.style.color = 'var(--warning)';

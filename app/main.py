@@ -265,6 +265,10 @@ def list_merge_models(exclude_jobs: bool = False, db: Session = Depends(get_db))
             models = [
                 m for m in models
                 if m.split("/")[0] not in job_model_names
+                # pretrained_jp_extra 配下は「標準」としてデフォルト選択肢で表示済みなので除外
+                and not m.startswith("pretrained_jp_extra/")
+                # D_0 / WD_0 はディスクリミネーター（学習の副産物）でベースモデルとして不適
+                and not m.endswith(("D_0.safetensors", "WD_0.safetensors"))
             ]
         return {"models": models}
     except Exception as e:
