@@ -252,10 +252,20 @@ def merge_models_page(request: Request):
 
 
 @app.get("/api/merge/models")
-def list_merge_models():
-    """コンテナ内 model_assets/ の safetensors ファイル一覧を返す"""
+def list_merge_models(exclude_jobs: bool = False, db: Session = Depends(get_db)):
+    """コンテナ内 model_assets/ の safetensors ファイル一覧を返す。
+    exclude_jobs=true のとき、DBに登録済みのジョブモデル名ディレクトリを除外する
+    （学習途中・完了済みの自作モデルをベースモデル選択肢から隠すため）。
+    """
     try:
         models = trainer.list_safetensors()
+        if exclude_jobs:
+            # DBの全ジョブのモデル名を取得し、そのディレクトリを除外
+            job_model_names = {j.model_name for j in crud.get_jobs(db, limit=10000)}
+            models = [
+                m for m in models
+                if m.split("/")[0] not in job_model_names
+            ]
         return {"models": models}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

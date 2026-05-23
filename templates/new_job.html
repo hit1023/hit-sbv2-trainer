@@ -390,7 +390,7 @@
     const sel = document.getElementById('pretrained-model-sel');
     const msg = document.getElementById('pretrained-load-msg');
     try {
-      const res = await fetch('/api/merge/models');
+      const res = await fetch('/api/merge/models?exclude_jobs=true');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const models = data.models || [];
