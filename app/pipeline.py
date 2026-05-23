@@ -93,14 +93,72 @@ def preprocess(model_name: str, epochs: int, batch_size: int, log: LogCallback) 
     return code
 
 
-def train(model_name: str, log: LogCallback) -> int:
+def setup_custom_pretrained_g(model_name: str, pretrained_rel_path: str, log: LogCallback) -> int:
+    """
+    カスタム事前学習モデルを G_0.safetensors として配置する。
+
+    pretrained_rel_path: model_assets/ 以下の相対パス
+      例: "jvnv-M2-jp/jvnv-M2-jp_e159_s17000.safetensors"
+
+    手順:
+      1. G_0 = 指定モデルをコピー
+      2. D_0 / WD_0 = /app/pretrained_jp_extra からコピー（HF Hub ダウンロード不要にする）
+      3. 各ファイルの SHA256 を計算してメタデータを書き込む
+         → HF Hub がキャッシュ有効と判断し再ダウンロードをスキップする
+    """
+    src_g = f"/app/model_assets/{pretrained_rel_path}"
+    model_dir = f"/app/Data/{model_name}/models"
+    src_pretrained = "/app/pretrained_jp_extra"
+
+    script = (
+        "import hashlib, os, time, shutil\n"
+        f"src_g       = {repr(src_g)}\n"
+        f"model_dir   = {repr(model_dir)}\n"
+        f"src_pre     = {repr(src_pretrained)}\n"
+        "cache_dir   = os.path.join(model_dir, '.cache', 'huggingface', 'download')\n"
+        "os.makedirs(model_dir, exist_ok=True)\n"
+        "os.makedirs(cache_dir, exist_ok=True)\n"
+        "\n"
+        "def copy_with_meta(src, dst_name):\n"
+        "    dst = os.path.join(model_dir, dst_name)\n"
+        "    shutil.copy2(src, dst)\n"
+        "    h = hashlib.sha256()\n"
+        "    with open(dst, 'rb') as f:\n"
+        "        while True:\n"
+        "            chunk = f.read(65536)\n"
+        "            if not chunk: break\n"
+        "            h.update(chunk)\n"
+        "    sha256 = h.hexdigest()\n"
+        "    with open(os.path.join(cache_dir, dst_name + '.metadata'), 'w') as f:\n"
+        "        f.write('custom\\n' + sha256 + '\\n' + str(int(time.time())) + '\\n')\n"
+        "    print(f'  {dst_name}: OK (sha256={sha256[:12]}...)')\n"
+        "\n"
+        "# G_0: カスタムベースモデル\n"
+        "copy_with_meta(src_g, 'G_0.safetensors')\n"
+        "\n"
+        "# D_0 / WD_0: pretrained_jp_extra からコピー（存在する場合）\n"
+        "for fname in ['D_0.safetensors', 'WD_0.safetensors']:\n"
+        "    src = os.path.join(src_pre, fname)\n"
+        "    if os.path.exists(src):\n"
+        "        copy_with_meta(src, fname)\n"
+        "    else:\n"
+        "        print(f'  {fname}: not in pretrained_jp_extra, HF Hub will download')\n"
+    )
+    return _run(["python3", "-c", script], log)
+
+
+def train(model_name: str, log: LogCallback, hf_offline: bool = False) -> int:
     """JP Extra モデルで学習（config は preprocess_all が生成済み）"""
     # CUDA_VISIBLE_DEVICES を明示的に設定する。
     # mm-sbv2 コンテナは推論サーバー向けに CUDA_VISIBLE_DEVICES="" で起動しているため、
     # docker exec 経由の学習では bash -c で上書きしないと GPU が見えない。
+    # hf_offline=True の場合は HF_HUB_OFFLINE=1 を追加して HuggingFace への
+    # ネットワークアクセスを抑制し、setup_custom_pretrained_g で配置済みの
+    # ローカルファイルを強制的に使用する。
+    env_prefix = "HF_HUB_OFFLINE=1 " if hf_offline else ""
     return _run([
         "bash", "-c",
-        f"CUDA_VISIBLE_DEVICES=0 python train_ms_jp_extra.py"
+        f"{env_prefix}CUDA_VISIBLE_DEVICES=0 python train_ms_jp_extra.py"
         f" -m Data/{model_name}"
         f" -c Data/{model_name}/config.json",
     ], log)

@@ -230,6 +230,12 @@
     <div class="label">MOS スコア</div>
     <div class="value">{{ '%.3f' % job.mos_score if job.mos_score else '-' }}</div>
   </div>
+  <div class="meta-item" style="grid-column: 1 / -1;">
+    <div class="label">ベースモデル</div>
+    <div class="value" style="font-size:0.82rem; color:{% if job.pretrained_model %}var(--teal){% else %}var(--text-muted){% endif %};">
+      {% if job.pretrained_model %}🧬 {{ job.pretrained_model }}{% else %}pretrained_jp_extra（標準）{% endif %}
+    </div>
+  </div>
   <div class="meta-item">
     <div class="label">作成</div>
     <div class="value" style="font-size:0.85rem;">{{ job.created_at.strftime('%m/%d %H:%M') }}</div>

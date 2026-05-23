@@ -31,11 +31,12 @@ _YT_COOKIES_PATH = Path(settings.UPLOAD_DIR).parent / "yt_cookies.txt"
 Base.metadata.create_all(bind=engine)
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
-# マイグレーション: 既存DBに mode カラムを追加（存在しない場合のみ）
+# マイグレーション: 既存DBに不足カラムを追加（存在しない場合のみ）
 with engine.connect() as _conn:
     for _sql in [
         "ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 'full'",
         "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
+        "ALTER TABLE jobs ADD COLUMN pretrained_model VARCHAR(512)",
     ]:
         try:
             _conn.execute(text(_sql))
@@ -70,10 +71,16 @@ def index(request: Request, db: Session = Depends(get_db)):
 # ── 新規ジョブ作成フォーム ────────────────────────────────────────────────
 @app.get("/jobs/new", response_class=HTMLResponse)
 def new_job_form(request: Request, error: str = ""):
+    # ベースモデル選択肢：model_assets 内の safetensors を列挙
+    try:
+        pretrained_models = trainer.list_safetensors()
+    except Exception:
+        pretrained_models = []
     return templates.TemplateResponse("new_job.html", {
         "request": request,
         "error": error,
         "merge_enabled": bool(settings.MERGE_ENABLED),
+        "pretrained_models": pretrained_models,
     })
 
 
@@ -84,7 +91,8 @@ async def create_job(
     epochs: int = Form(300),
     batch_size: int = Form(2),
     mode: str = Form("full"),
-    do_merge: str | None = Form(None),   # チェックボックス: "1" or None
+    do_merge: str | None = Form(None),        # チェックボックス: "1" or None
+    pretrained_model: str = Form(""),          # "" = デフォルト(pretrained_jp_extra)
     wav_files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
 ):
@@ -112,6 +120,7 @@ async def create_job(
         batch_size=batch_size,
         mode=mode,
         do_merge=(do_merge == "1") and settings.MERGE_ENABLED,
+        pretrained_model=pretrained_model.strip() or None,
     )
 
     # WAVを一時保存

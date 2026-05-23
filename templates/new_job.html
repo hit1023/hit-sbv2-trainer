@@ -73,6 +73,45 @@
   .drop-zone p { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
   #file-list { margin-top: 0.7rem; font-size: 0.82rem; color: var(--text-sub); line-height: 1.6; }
 
+  /* ベースモデル選択 */
+  .base-model-wrap {
+    background: rgba(45,212,191,0.05);
+    border: 1px solid rgba(45,212,191,0.2);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+  }
+  .base-model-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--teal);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .base-model-tag {
+    font-size: 0.62rem;
+    background: var(--teal-bg);
+    color: var(--teal);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  select.base-model-select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.15s;
+    cursor: pointer;
+  }
+  select.base-model-select:focus { border-color: var(--teal); }
+
   /* モード選択 */
   .mode-selector {
     border: 1px solid var(--border);
@@ -220,6 +259,26 @@
           <div class="hint">
             1回の学習で同時処理するサンプル数。大きいほど学習が安定しますが、GPUメモリを多く使います。<br>
             <strong>目安:</strong> VRAM 8GB → 2〜4、16GB → 4〜8。迷ったら 2 のままでOK。
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="base-model-wrap">
+          <div class="base-model-label">
+            🧬 ベースモデル（事前学習モデル）
+            <span class="base-model-tag">男性声改善</span>
+          </div>
+          <select name="pretrained_model" class="base-model-select" id="pretrained-model-sel">
+            <option value="">pretrained_jp_extra（標準・女声向き）</option>
+            {% for m in pretrained_models %}
+            <option value="{{ m }}">{{ m }}</option>
+            {% endfor %}
+          </select>
+          <div class="hint" style="margin-top:0.5rem;">
+            学習の出発点となる事前学習モデル。<strong>標準</strong>は女声寄りのため男性ボイスが不自然になりやすいです。<br>
+            男性ボイスを学習する場合は <strong>jvnv-M2-jp</strong> などの男性モデルを選ぶと声質・F0が改善しやすいです。<br>
+            <span style="color:var(--teal);font-weight:600;">※ 選択時は HF_HUB_OFFLINE=1 で学習し、選んだモデルを G_0 として使用します。</span>
           </div>
         </div>
       </div>

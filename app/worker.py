@@ -94,10 +94,20 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         if code != 0:
             raise RuntimeError(f"preprocess failed (exit {code})")
 
+        # --- 4.5. カスタムベースモデルのセットアップ（指定時のみ） ---
+        hf_offline = False
+        if job.pretrained_model:
+            log(f"\n[pretrained] カスタムベースモデルをセットアップ中: {job.pretrained_model}\n")
+            code = pipeline.setup_custom_pretrained_g(job.model_name, job.pretrained_model, log)
+            if code != 0:
+                raise RuntimeError(f"setup_custom_pretrained_g failed (exit {code})")
+            log("[pretrained] セットアップ完了。HF_HUB_OFFLINE=1 で学習を開始します。\n\n")
+            hf_offline = True
+
         # --- 5. 学習 ---
         crud.update_status(db, job, "training")
         log(f"[step 5/{total_steps}] 学習中...\n")
-        code = pipeline.train(job.model_name, log)
+        code = pipeline.train(job.model_name, log, hf_offline=hf_offline)
         if code != 0:
             raise RuntimeError(f"train failed (exit {code})")
 

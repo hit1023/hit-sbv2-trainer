@@ -24,6 +24,8 @@ class Job(Base):
     mode: Mapped[str] = mapped_column(String(20), default="full")
     # mode: "full" = 一気通貫 / "review" = 文字起こし後にesd.listを確認・編集
     do_merge: Mapped[bool] = mapped_column(Boolean, default=True)
+    pretrained_model: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # pretrained_model: None = デフォルト(pretrained_jp_extra) / "jvnv-M2-jp/xxx.safetensors" など
     # do_merge: True のときのみ学習後にマージステップを実行（MERGE_ENABLED=True の場合のみ有効）
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
