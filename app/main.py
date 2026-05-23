@@ -71,16 +71,10 @@ def index(request: Request, db: Session = Depends(get_db)):
 # ── 新規ジョブ作成フォーム ────────────────────────────────────────────────
 @app.get("/jobs/new", response_class=HTMLResponse)
 def new_job_form(request: Request, error: str = ""):
-    # ベースモデル選択肢：model_assets 内の safetensors を列挙
-    try:
-        pretrained_models = trainer.list_safetensors()
-    except Exception:
-        pretrained_models = []
     return templates.TemplateResponse("new_job.html", {
         "request": request,
         "error": error,
         "merge_enabled": bool(settings.MERGE_ENABLED),
-        "pretrained_models": pretrained_models,
     })
 
 

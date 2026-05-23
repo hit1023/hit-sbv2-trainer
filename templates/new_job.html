@@ -271,10 +271,8 @@
           </div>
           <select name="pretrained_model" class="base-model-select" id="pretrained-model-sel">
             <option value="">pretrained_jp_extra（標準・女声向き）</option>
-            {% for m in pretrained_models %}
-            <option value="{{ m }}">{{ m }}</option>
-            {% endfor %}
           </select>
+          <div id="pretrained-load-msg" style="font-size:0.73rem;color:var(--text-muted);margin-top:0.3rem;">⏳ モデル一覧を読み込み中...</div>
           <div class="hint" style="margin-top:0.5rem;">
             学習の出発点となる事前学習モデル。<strong>標準</strong>は女声寄りのため男性ボイスが不自然になりやすいです。<br>
             男性ボイスを学習する場合は <strong>jvnv-M2-jp</strong> などの男性モデルを選ぶと声質・F0が改善しやすいです。<br>
@@ -386,5 +384,32 @@
     const btn = document.getElementById('submit-btn');
     btn.textContent = mode === 'review' ? '📝 文字起こし後に確認' : '▶ 学習を開始';
   }
+
+  // ベースモデル一覧を非同期ロード
+  (async function loadPretrainedModels() {
+    const sel = document.getElementById('pretrained-model-sel');
+    const msg = document.getElementById('pretrained-load-msg');
+    try {
+      const res = await fetch('/api/merge/models');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const models = data.models || [];
+      if (models.length === 0) {
+        msg.textContent = '⚠ モデルが見つかりません（Docker未接続の可能性）';
+        return;
+      }
+      for (const m of models) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      }
+      msg.textContent = `${models.length} モデルを読み込みました`;
+      setTimeout(() => msg.style.display = 'none', 2000);
+    } catch(e) {
+      msg.textContent = '⚠ モデル一覧の取得に失敗しました（Docker未接続の可能性）';
+      msg.style.color = 'var(--warning)';
+    }
+  })();
 </script>
 {% endblock %}
