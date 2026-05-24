@@ -242,12 +242,16 @@
   </div>
   <div class="meta-item">
     <div class="label">作成</div>
-    <div class="value" style="font-size:0.85rem;">{{ job.created_at.strftime('%m/%d %H:%M') }}</div>
+    <div class="value" style="font-size:0.85rem;">
+      <time class="ts-local" data-ts="{{ job.created_at | ts_iso }}">{{ job.created_at.strftime('%m/%d %H:%M') }}</time>
+    </div>
   </div>
   <div class="meta-item">
     <div class="label">完了</div>
     <div class="value" style="font-size:0.85rem;">
-      {{ job.completed_at.strftime('%m/%d %H:%M') if job.completed_at else '-' }}
+      {% if job.completed_at %}
+        <time class="ts-local" data-ts="{{ job.completed_at | ts_iso }}">{{ job.completed_at.strftime('%m/%d %H:%M') }}</time>
+      {% else %}-{% endif %}
     </div>
   </div>
 </div>

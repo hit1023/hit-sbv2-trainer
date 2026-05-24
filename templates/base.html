@@ -292,6 +292,27 @@
   </div>
 
 <script>
+// ── ローカル日時フォーマット ──────────────────────────────────────────────────
+// <time class="ts-local" data-ts="ISO8601"> をブラウザのタイムゾーン・ロケールで表示
+(function formatLocalTimes() {
+  document.querySelectorAll('time.ts-local[data-ts]').forEach(el => {
+    try {
+      const d = new Date(el.dataset.ts);
+      if (isNaN(d)) return;
+      el.textContent = d.toLocaleString(undefined, {
+        month: '2-digit', day: '2-digit',
+        hour: '2-digit',  minute: '2-digit',
+        hour12: false,    timeZoneName: 'short',
+      });
+      el.title = d.toLocaleString(undefined, {
+        year: 'numeric', month: 'long', day: 'numeric',
+        weekday: 'short', hour: '2-digit', minute: '2-digit',
+        second: '2-digit', hour12: false, timeZoneName: 'long',
+      });
+    } catch(_) {}
+  });
+})();
+
 async function restartSBV2() {
   const btn = document.getElementById('restart-btn');
   if (!confirm('SBV2サーバー（mm-sbv2-sbv2-gpu-1）を再起動します。\n\n⚠️ 再起動中（約1分）はエディタ・Appにアクセスできません。\n⚠️ 学習中のジョブがある場合は実行しないでください。\n\n続けますか？')) return;

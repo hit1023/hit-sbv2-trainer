@@ -56,6 +56,18 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="SBV2 Trainer", lifespan=lifespan)
 templates = Jinja2Templates(directory="templates")
 
+# Jinja2 フィルタ: datetime → ISO 8601（サーバーのローカルTZ付き）
+# ブラウザ側 JS がこれを toLocaleString() でユーザーのタイムゾーンに変換する
+import datetime as _dt_mod
+def _ts_iso(dt: _dt_mod.datetime | None) -> str:
+    if dt is None:
+        return ""
+    try:
+        return dt.astimezone().isoformat()  # naive → local TZ aware → ISO
+    except Exception:
+        return ""
+templates.env.filters["ts_iso"] = _ts_iso
+
 
 # ── ジョブ一覧 ─────────────────────────────────────────────────────────────
 @app.get("/", response_class=HTMLResponse)

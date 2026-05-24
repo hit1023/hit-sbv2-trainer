@@ -105,9 +105,13 @@
         <td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
         <td style="color:var(--text-sub);">{{ job.wav_count }}</td>
         <td style="color:var(--text-sub); font-family:monospace;">{{ '%.3f' % job.mos_score if job.mos_score else '—' }}</td>
-        <td style="color:var(--text-muted); font-size:0.8rem;">{{ job.created_at.strftime('%m/%d %H:%M') }}</td>
         <td style="color:var(--text-muted); font-size:0.8rem;">
-          {{ job.completed_at.strftime('%m/%d %H:%M') if job.completed_at else '—' }}
+          <time class="ts-local" data-ts="{{ job.created_at | ts_iso }}">{{ job.created_at.strftime('%m/%d %H:%M') }}</time>
+        </td>
+        <td style="color:var(--text-muted); font-size:0.8rem;">
+          {% if job.completed_at %}
+            <time class="ts-local" data-ts="{{ job.completed_at | ts_iso }}">{{ job.completed_at.strftime('%m/%d %H:%M') }}</time>
+          {% else %}—{% endif %}
         </td>
         <td>
           {% if job.status in ('completed', 'failed', 'cancelled') %}
