@@ -165,15 +165,22 @@ def train(model_name: str, log: LogCallback, hf_offline: bool = False) -> int:
 
 
 def evaluate_mos(model_name: str, log: LogCallback) -> float | None:
-    """speech_mos.py で MOS スコア評価"""
+    """speech_mos.py で MOS スコア評価
+
+    speech_mos.py の実際の出力フォーマット（line 101）:
+      "speech_mos.py:101 | {model}.safetensors: {score}"
+    このパターンを捕捉してチェックポイントごとの MOS を集め、最高値を返す。
+    """
     scores: list[float] = []
 
     def log_and_capture(chunk: str) -> None:
         log(chunk)
         for line in chunk.splitlines():
-            if "MOS_SCORE=" in line:
+            # チェックポイントごとの集計行: "...| ModelName_eXXX_sYYYY.safetensors: 3.37..."
+            if "speech_mos.py:101" in line and ".safetensors:" in line:
                 try:
-                    scores.append(float(line.split("MOS_SCORE=")[1].strip()))
+                    score = float(line.rsplit(":", 1)[1].strip())
+                    scores.append(score)
                 except ValueError:
                     pass
 
@@ -183,7 +190,8 @@ def evaluate_mos(model_name: str, log: LogCallback) -> float | None:
         "--device", "cuda",
     ], log_and_capture)
 
-    return scores[-1] if scores else None
+    # 最高 MOS のチェックポイントをスコアとして返す
+    return max(scores) if scores else None
 
 
 def cleanup(model_name: str, log: LogCallback) -> None:
