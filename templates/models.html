@@ -335,10 +335,12 @@ function buildFileRow(f) {
     <span class="file-name">${escHtml(f.name)}</span>
     <span class="size-chip">${fmtSize(f.size)}</span>
     <div class="file-actions">
-      <button class="btn-del" onclick="deleteModel(${JSON.stringify(f.path)}, this)" title="このファイルを削除">
-        🗑 削除
-      </button>
+      <button class="btn-del" title="このファイルを削除">🗑 削除</button>
     </div>`;
+
+  // onclick 属性ではなく addEventListener で登録（パスにクォートが含まれる場合の HTML 破損を回避）
+  const delBtn = row.querySelector('.btn-del');
+  delBtn.addEventListener('click', () => deleteModel(f.path, delBtn));
   return row;
 }
 
