@@ -159,15 +159,44 @@ def stream_zip_file(zip_path: str):
 
 
 def delete_model_file(rel_path: str) -> None:
-    """model_assets/{rel_path} をコンテナ内から削除する"""
+    """
+    model_assets/{rel_path} をホスト側から削除する。
+
+    mm-sbv2 コンテナは model_assets を :ro でマウントしているため、
+    コンテナ内で rm を実行しても overlay whiteout が作られるだけで
+    ホストの実ファイルは削除されない（rm は exit_code=0 を返すが消えていない）。
+    そのため、同じホストパスを :rw でマウントした Alpine 一時コンテナ経由で削除する。
+    マウントが :rw の場合は従来通りコンテナ内で直接削除する。
+    """
     client = get_client()
     container = get_container(client)
-    result = container.exec_run(
-        ["rm", "-f", f"/app/model_assets/{rel_path}"],
-        workdir="/app",
-    )
-    if result.exit_code != 0:
-        raise RuntimeError(result.output.decode(errors="replace"))
+
+    # model_assets のホストパスとマウントモードを取得
+    host_path: str | None = None
+    is_rw = False
+    for m in container.attrs.get("Mounts", []):
+        if m.get("Destination", "").rstrip("/") == "/app/model_assets":
+            host_path = m.get("Source")
+            is_rw = bool(m.get("RW", False))
+            break
+
+    if is_rw or host_path is None:
+        # :rw マウントまたはマウント情報不明 → コンテナ内で直接 rm
+        result = container.exec_run(
+            ["rm", "-f", f"/app/model_assets/{rel_path}"],
+            workdir="/app",
+        )
+        if result.exit_code != 0:
+            raise RuntimeError(result.output.decode(errors="replace"))
+    else:
+        # :ro マウント → Alpine 一時コンテナで :rw マウントして削除
+        # （overlay whiteout を回避してホスト実ファイルを直接削除）
+        client.containers.run(
+            "alpine",
+            command=["rm", "-f", f"/mnt/{rel_path}"],
+            volumes={host_path: {"bind": "/mnt", "mode": "rw"}},
+            remove=True,
+        )
 
 
 def list_safetensors() -> list[str]:
