@@ -11,183 +11,158 @@
     flex-wrap: wrap;
     gap: 0.8rem;
   }
-  .page-title { font-size: 1.2rem; color: var(--text); font-weight: 700; }
-  .page-desc { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem; }
+  .page-title  { font-size: 1.2rem; color: var(--text); font-weight: 700; }
+  .page-desc   { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem; }
 
   /* 統計バー */
-  .stats-bar {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-  }
+  .stats-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
   .stat-chip {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 0.5rem 1rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.5rem 1rem;
+    font-size: 0.82rem; color: var(--text-muted);
   }
   .stat-chip strong { color: var(--text); font-weight: 700; }
 
+  /* カスタムチェックボックス */
+  .cb-wrap { flex-shrink: 0; display: flex; align-items: center; cursor: pointer; }
+  .cb-wrap input[type=checkbox] { display: none; }
+  .cb-box {
+    width: 17px; height: 17px;
+    border: 2px solid var(--border-light);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+    flex-shrink: 0;
+  }
+  .cb-wrap:hover .cb-box { border-color: var(--primary); }
+  .cb-wrap input:checked ~ .cb-box {
+    background: var(--primary); border-color: var(--primary);
+  }
+  .cb-wrap input:checked ~ .cb-box::after {
+    content: '✓'; color: #fff; font-size: 10px; font-weight: 800; line-height: 1;
+  }
+  .cb-wrap input:indeterminate ~ .cb-box {
+    background: rgba(124,92,252,0.3); border-color: var(--primary);
+  }
+  .cb-wrap input:indeterminate ~ .cb-box::after {
+    content: '−'; color: #fff; font-size: 12px; font-weight: 800; line-height: 1;
+  }
+
   /* ディレクトリカード */
   .dir-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    margin-bottom: 1rem;
-    overflow: hidden;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 1rem; overflow: hidden;
     transition: border-color 0.15s;
   }
   .dir-card:hover { border-color: var(--border-light); }
+  .dir-card.has-selection { border-color: rgba(124,92,252,0.35); }
+
   .dir-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.7rem 1.2rem;
+    display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.75rem 1.2rem;
     border-bottom: 1px solid var(--border);
     background: rgba(255,255,255,0.015);
-    cursor: pointer;
-    user-select: none;
   }
-  .dir-header:hover { background: rgba(255,255,255,0.03); }
-  .dir-name {
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
+  .dir-toggle-area {
+    flex: 1; display: flex; align-items: center; gap: 0.6rem;
+    cursor: pointer; min-width: 0;
   }
-  .dir-icon { font-size: 1rem; opacity: 0.7; }
+  .dir-toggle-area:hover { opacity: 0.85; }
+  .dir-icon { font-size: 1rem; opacity: 0.7; flex-shrink: 0; }
+  .dir-name { font-size: 0.9rem; font-weight: 700; color: var(--text); }
   .dir-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    font-size: 0.78rem;
-    color: var(--text-muted);
+    display: flex; align-items: center; gap: 0.7rem;
+    font-size: 0.78rem; color: var(--text-muted); flex-shrink: 0;
   }
   .dir-count {
     background: rgba(255,255,255,0.06);
-    padding: 0.1rem 0.5rem;
-    border-radius: 20px;
-    font-size: 0.72rem;
-    font-weight: 600;
+    padding: 0.1rem 0.5rem; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 600;
   }
-  .dir-toggle { font-size: 0.65rem; opacity: 0.4; transition: transform 0.2s; }
-  .dir-card.collapsed .dir-toggle { transform: rotate(-90deg); }
+  .dir-chevron {
+    font-size: 0.6rem; opacity: 0.4;
+    transition: transform 0.2s; flex-shrink: 0;
+  }
+  .dir-card.collapsed .dir-chevron { transform: rotate(-90deg); }
+
+  /* ZIP ダウンロードボタン */
+  .btn-dl {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.28rem 0.75rem; border-radius: 6px;
+    font-size: 0.78rem; font-weight: 600;
+    border: 1px solid rgba(96,165,250,0.25);
+    background: var(--info-bg); color: var(--info);
+    text-decoration: none; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-dl:hover { background: rgba(96,165,250,0.18); border-color: rgba(96,165,250,0.4); text-decoration: none; }
 
   /* ファイル行 */
-  .file-list { padding: 0.3rem 0; }
+  .file-list { padding: 0.2rem 0; }
   .file-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.55rem 1.2rem;
+    display: flex; align-items: center; gap: 0.7rem;
+    padding: 0.5rem 1.2rem 0.5rem 1rem;
     border-bottom: 1px solid rgba(255,255,255,0.03);
-    transition: background 0.1s;
+    transition: background 0.1s; cursor: pointer;
   }
   .file-row:last-child { border-bottom: none; }
   .file-row:hover { background: rgba(255,255,255,0.025); }
+  .file-row.selected { background: rgba(124,92,252,0.07); }
   .file-icon { font-size: 0.9rem; opacity: 0.5; flex-shrink: 0; }
   .file-name {
-    flex: 1;
-    font-size: 0.84rem;
-    color: var(--text-sub);
-    font-family: monospace;
-    word-break: break-all;
-    min-width: 0;
-  }
-  .file-name em {
-    font-style: normal;
-    color: var(--text-muted);
-    font-size: 0.78rem;
+    flex: 1; font-size: 0.84rem; color: var(--text-sub);
+    font-family: monospace; word-break: break-all; min-width: 0;
+    user-select: none;
   }
   .size-chip {
-    background: rgba(255,255,255,0.05);
-    border: 1px solid var(--border);
-    padding: 0.15rem 0.55rem;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    white-space: nowrap;
-    flex-shrink: 0;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    padding: 0.15rem 0.55rem; border-radius: 6px;
+    font-size: 0.75rem; color: var(--text-muted);
+    white-space: nowrap; flex-shrink: 0;
   }
-  .file-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
-
-  /* アクションボタン */
-  .btn-dl {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.28rem 0.75rem;
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid rgba(96,165,250,0.25);
-    background: var(--info-bg);
-    color: var(--info);
-    text-decoration: none;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-  .btn-dl:hover { background: rgba(96,165,250,0.18); border-color: rgba(96,165,250,0.4); text-decoration: none; }
-  .btn-del {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.3rem 0.7rem;
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid rgba(248,113,113,0.2);
-    background: transparent;
-    color: var(--text-muted);
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-  .btn-del:hover { background: var(--danger-bg); color: var(--danger); border-color: rgba(248,113,113,0.35); }
 
   /* ローディング・空 */
-  .loading-row {
-    padding: 2rem;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-  }
+  .loading-row { padding: 2rem; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
   .empty-state {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 3rem;
-    text-align: center;
-    color: var(--text-muted);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 3rem; text-align: center; color: var(--text-muted);
   }
   .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
   .empty-state p { font-size: 0.85rem; }
 
-  /* 削除中スピナー */
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .btn-del.deleting { pointer-events: none; opacity: 0.5; }
-  .btn-del.deleting::before {
-    content: '⏳';
-    animation: spin 1s linear infinite;
-    display: inline-block;
+  /* フローティング アクションバー */
+  .action-bar {
+    position: fixed; bottom: 1.5rem; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--card); border: 1px solid var(--border-light);
+    border-radius: 14px; padding: 0.8rem 1.2rem;
+    display: flex; align-items: center; gap: 1rem;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 50; white-space: nowrap;
   }
+  .action-bar.visible { transform: translateX(-50%) translateY(0); }
+  .action-count { font-size: 0.85rem; color: var(--text-sub); font-weight: 600; }
+  .action-count strong { color: var(--primary); }
+  .btn-clear-sel {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.4rem 0.85rem; font-size: 0.8rem; color: var(--text-muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-clear-sel:hover { border-color: var(--border-light); color: var(--text); }
+  .btn-bulk-del {
+    background: var(--danger-bg); border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 8px; padding: 0.45rem 1.1rem;
+    font-size: 0.85rem; font-weight: 700; color: var(--danger);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-bulk-del:hover { background: rgba(248,113,113,0.2); }
+  .btn-bulk-del:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* エラーバナー */
   .error-banner {
-    background: var(--danger-bg);
-    border: 1px solid rgba(248,113,113,0.25);
-    border-radius: 10px;
-    padding: 0.75rem 1.1rem;
-    margin-bottom: 1.2rem;
-    font-size: 0.84rem;
-    color: var(--danger);
-    display: none;
+    background: var(--danger-bg); border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 10px; padding: 0.75rem 1.1rem; margin-bottom: 1.2rem;
+    font-size: 0.84rem; color: var(--danger); display: none;
   }
 </style>
 {% endblock %}
@@ -196,7 +171,7 @@
 <div class="page-header">
   <div>
     <div class="page-title">📦 モデル管理</div>
-    <div class="page-desc">model_assets/ 内の学習済みモデルをダウンロード・削除できます</div>
+    <div class="page-desc">チェックボックスで選択 → まとめて削除できます</div>
   </div>
   <button class="btn btn-secondary" onclick="loadModels()">🔄 更新</button>
 </div>
@@ -213,19 +188,98 @@
   <div class="loading-row">⏳ モデル一覧を読み込み中...</div>
 </div>
 
+<!-- フローティング アクションバー -->
+<div class="action-bar" id="action-bar">
+  <span class="action-count"><strong id="action-count-num">0</strong> 件選択中</span>
+  <button class="btn-clear-sel" onclick="clearSelection()">✕ 選択解除</button>
+  <button class="btn-bulk-del" id="bulk-del-btn" onclick="deleteSelected()">🗑 削除</button>
+</div>
+
 <script>
-// ── ユーティリティ ────────────────────────────────────────────────────────────
-function fmtSize(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
-  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+// ── 選択状態 ────────────────────────────────────────────────────────────────
+const selected = new Set();
+
+function toggleFile(path, rowEl, cbInput) {
+  if (cbInput.checked) selected.add(path);
+  else selected.delete(path);
+  rowEl.classList.toggle('selected', cbInput.checked);
+  updateDirCheckbox(path.split('/')[0]);
+  updateActionBar();
 }
 
-function showError(msg) {
-  const el = document.getElementById('error-banner');
-  el.textContent = '⚠ ' + msg;
-  el.style.display = 'block';
+function toggleDir(dir, cbInput) {
+  const fileCbs = document.querySelectorAll(`.dir-card[data-dir="${CSS.escape(dir)}"] .file-cb`);
+  fileCbs.forEach(cb => {
+    cb.checked = cbInput.checked;
+    const row = cb.closest('.file-row');
+    if (cbInput.checked) { selected.add(cb.dataset.path); row?.classList.add('selected'); }
+    else                  { selected.delete(cb.dataset.path); row?.classList.remove('selected'); }
+  });
+  updateActionBar();
+  updateDirCardHighlight(dir);
+}
+
+function updateDirCheckbox(dir) {
+  const card   = document.querySelector(`.dir-card[data-dir="${CSS.escape(dir)}"]`);
+  const dirCb  = card?.querySelector('.dir-cb');
+  if (!dirCb) return;
+  const fileCbs = card.querySelectorAll('.file-cb');
+  const n = Array.from(fileCbs).filter(cb => cb.checked).length;
+  dirCb.indeterminate = n > 0 && n < fileCbs.length;
+  dirCb.checked = n > 0 && n === fileCbs.length;
+  updateDirCardHighlight(dir);
+}
+
+function updateDirCardHighlight(dir) {
+  const card = document.querySelector(`.dir-card[data-dir="${CSS.escape(dir)}"]`);
+  if (!card) return;
+  const hasAny = card.querySelector('.file-cb:checked') !== null;
+  card.classList.toggle('has-selection', hasAny);
+}
+
+function clearSelection() {
+  selected.clear();
+  document.querySelectorAll('.file-cb').forEach(cb => {
+    cb.checked = false;
+    cb.closest('.file-row')?.classList.remove('selected');
+  });
+  document.querySelectorAll('.dir-cb').forEach(cb => {
+    cb.checked = false; cb.indeterminate = false;
+  });
+  document.querySelectorAll('.dir-card').forEach(c => c.classList.remove('has-selection'));
+  updateActionBar();
+}
+
+function updateActionBar() {
+  const n = selected.size;
+  document.getElementById('action-count-num').textContent = n;
+  document.getElementById('action-bar').classList.toggle('visible', n > 0);
+}
+
+// ── 削除 ─────────────────────────────────────────────────────────────────────
+async function deleteSelected() {
+  if (selected.size === 0) return;
+  const n = selected.size;
+  if (!confirm(`選択した ${n} ファイルを削除しますか？\n\nこの操作は取り消せません。`)) return;
+
+  const btn = document.getElementById('bulk-del-btn');
+  btn.disabled = true; btn.textContent = '⏳ 削除中...';
+
+  try {
+    const res = await fetch('/api/models/bulk-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: Array.from(selected) }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
+    selected.clear();
+    updateActionBar();
+    loadModels();
+  } catch(e) {
+    alert('削除に失敗しました: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '🗑 削除';
+  }
 }
 
 // ── モデル一覧ロード ─────────────────────────────────────────────────────────
@@ -234,33 +288,36 @@ async function loadModels() {
     '<div class="loading-row">⏳ モデル一覧を読み込み中...</div>';
   document.getElementById('stats-bar').style.display = 'none';
   document.getElementById('error-banner').style.display = 'none';
+  selected.clear(); updateActionBar();
 
   try {
-    const res  = await fetch('/api/models/list');
+    const res = await fetch('/api/models/list');
     if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
     const { models } = await res.json();
     renderModels(models);
   } catch(e) {
-    showError('モデル一覧の取得に失敗しました: ' + e.message);
+    document.getElementById('error-banner').style.display = 'block';
+    document.getElementById('error-banner').textContent = '⚠ ' + e.message;
     document.getElementById('model-list').innerHTML =
       '<div class="empty-state"><div class="empty-icon">⚠️</div><p>Docker サーバーへの接続を確認してください</p></div>';
   }
 }
 
 // ── レンダリング ─────────────────────────────────────────────────────────────
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+  return (b/1073741824).toFixed(2) + ' GB';
+}
+
 function renderModels(models) {
   const container = document.getElementById('model-list');
-
   if (models.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">📭</div>
-        <p>model_assets/ にモデルファイルが見つかりません</p>
-      </div>`;
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>model_assets/ にモデルファイルが見つかりません</p></div>`;
     return;
   }
 
-  // ディレクトリ別にグループ化
   const groups = {};
   let totalSize = 0;
   for (const m of models) {
@@ -269,13 +326,11 @@ function renderModels(models) {
     totalSize += m.size;
   }
 
-  // 統計バー更新
   document.getElementById('stat-count').textContent = models.length;
   document.getElementById('stat-size').textContent  = fmtSize(totalSize);
   document.getElementById('stat-dirs').textContent  = Object.keys(groups).length;
   document.getElementById('stats-bar').style.display = 'flex';
 
-  // カード生成
   container.innerHTML = '';
   for (const [dir, files] of Object.entries(groups)) {
     const dirSize = files.reduce((s, f) => s + f.size, 0);
@@ -283,30 +338,45 @@ function renderModels(models) {
     card.className = 'dir-card';
     card.dataset.dir = dir;
 
+    // ── ヘッダー ──
     const header = document.createElement('div');
     header.className = 'dir-header';
-    header.innerHTML = `
-      <div class="dir-name">
-        <span class="dir-icon">📁</span>
-        ${escHtml(dir)}
-      </div>
-      <div class="dir-meta">
-        <span style="color:var(--text-muted);">${fmtSize(dirSize)}</span>
-        <span class="dir-count">${files.length} ファイル</span>
-        <a class="btn-dl" href="/api/models/download?dir=${encodeURIComponent(dir)}"
-           download="${escHtml(dir)}.zip"
-           onclick="event.stopPropagation()"
-           title="フォルダ全体をZIPでダウンロード（safetensors + config.json + style_vectors.npy）">
-          ⬇ ZIP
-        </a>
-        <span class="dir-toggle">▼</span>
-      </div>`;
-    header.addEventListener('click', () => {
+
+    // フォルダ全体チェックボックス
+    const dirCbWrap = document.createElement('label');
+    dirCbWrap.className = 'cb-wrap';
+    dirCbWrap.title = 'フォルダ内を全選択';
+    dirCbWrap.innerHTML = `<input type="checkbox" class="dir-cb"><span class="cb-box"></span>`;
+    dirCbWrap.addEventListener('click', e => e.stopPropagation());
+    const dirCbInput = dirCbWrap.querySelector('input');
+    dirCbInput.addEventListener('change', () => toggleDir(dir, dirCbInput));
+
+    // 折りたたみエリア
+    const toggleArea = document.createElement('div');
+    toggleArea.className = 'dir-toggle-area';
+    toggleArea.innerHTML = `<span class="dir-icon">📁</span><span class="dir-name">${escHtml(dir)}</span>`;
+    toggleArea.addEventListener('click', () => {
       card.classList.toggle('collapsed');
-      const fl = card.querySelector('.file-list');
-      fl.style.display = card.classList.contains('collapsed') ? 'none' : 'block';
+      fileList.style.display = card.classList.contains('collapsed') ? 'none' : 'block';
     });
 
+    // 右側メタ情報
+    const meta = document.createElement('div');
+    meta.className = 'dir-meta';
+    meta.innerHTML = `
+      <span>${fmtSize(dirSize)}</span>
+      <span class="dir-count">${files.length} ファイル</span>
+      <a class="btn-dl" href="/api/models/download?dir=${encodeURIComponent(dir)}"
+         download="${escHtml(dir)}.zip"
+         title="フォルダ全体をZIPでダウンロード">⬇ ZIP</a>
+      <span class="dir-chevron">▼</span>`;
+    meta.querySelector('.btn-dl').addEventListener('click', e => e.stopPropagation());
+
+    header.appendChild(dirCbWrap);
+    header.appendChild(toggleArea);
+    header.appendChild(meta);
+
+    // ── ファイル行 ──
     const fileList = document.createElement('div');
     fileList.className = 'file-list';
     for (const f of files) {
@@ -322,68 +392,47 @@ function renderModels(models) {
 function buildFileRow(f) {
   const row = document.createElement('div');
   row.className = 'file-row';
-  row.id = 'file-' + f.path.replace(/[^a-zA-Z0-9]/g, '_');
 
-  // ファイル種別アイコン
   const icon = f.name.endsWith('.safetensors') ? '🔷'
-              : f.name.endsWith('.npy')         ? '📊'
-              : f.name.endsWith('.json')        ? '📄'
-              : '📎';
+             : f.name.endsWith('.npy')          ? '📊'
+             : f.name.endsWith('.json')         ? '📄'
+             : '📎';
 
-  row.innerHTML = `
-    <span class="file-icon">${icon}</span>
-    <span class="file-name">${escHtml(f.name)}</span>
-    <span class="size-chip">${fmtSize(f.size)}</span>
-    <div class="file-actions">
-      <button class="btn-del" title="このファイルを削除">🗑 削除</button>
-    </div>`;
+  // チェックボックス
+  const cbWrap = document.createElement('label');
+  cbWrap.className = 'cb-wrap';
+  cbWrap.innerHTML = `<input type="checkbox" class="file-cb" data-path="${escHtml(f.path)}"><span class="cb-box"></span>`;
 
-  // onclick 属性ではなく addEventListener で登録（パスにクォートが含まれる場合の HTML 破損を回避）
-  const delBtn = row.querySelector('.btn-del');
-  delBtn.addEventListener('click', () => deleteModel(f.path, delBtn));
+  const cbInput = cbWrap.querySelector('input');
+  cbInput.addEventListener('change', () => toggleFile(f.path, row, cbInput));
+
+  // 行クリックでチェック切り替え
+  row.addEventListener('click', e => {
+    if (e.target === cbInput || e.target.closest('label') === cbWrap) return;
+    cbInput.checked = !cbInput.checked;
+    toggleFile(f.path, row, cbInput);
+  });
+
+  row.innerHTML = ''; // clear
+  row.appendChild(cbWrap);
+
+  const icon_el = document.createElement('span');
+  icon_el.className = 'file-icon'; icon_el.textContent = icon;
+  const name_el = document.createElement('span');
+  name_el.className = 'file-name'; name_el.textContent = f.name;
+  const size_el = document.createElement('span');
+  size_el.className = 'size-chip'; size_el.textContent = fmtSize(f.size);
+
+  row.appendChild(icon_el);
+  row.appendChild(name_el);
+  row.appendChild(size_el);
   return row;
 }
 
-// ── 削除 ─────────────────────────────────────────────────────────────────────
-async function deleteModel(path, btn) {
-  const name = path.split('/').pop();
-  if (!confirm(`「${name}」を削除しますか？\n\nこの操作は取り消せません。`)) return;
-
-  btn.classList.add('deleting');
-  btn.textContent = '';
-
-  try {
-    const res = await fetch('/api/models/delete', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path }),
-    });
-    if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
-
-    // 行を削除 → ディレクトリが空になったらカードも削除
-    const rowId = 'file-' + path.replace(/[^a-zA-Z0-9]/g, '_');
-    const row = document.getElementById(rowId);
-    const fileList = row?.closest('.file-list');
-    row?.remove();
-    if (fileList && fileList.children.length === 0) {
-      fileList.closest('.dir-card')?.remove();
-    }
-
-    // 統計を更新
-    loadModels();
-  } catch(e) {
-    btn.classList.remove('deleting');
-    btn.textContent = '🗑';
-    alert('削除に失敗しました: ' + e.message);
-  }
-}
-
-// ── XSS対策 ──────────────────────────────────────────────────────────────────
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-// 初期ロード
 loadModels();
 </script>
 {% endblock %}

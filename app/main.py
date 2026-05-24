@@ -308,6 +308,30 @@ async def delete_model_file_api(request: Request):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/models/bulk-delete")
+async def bulk_delete_model_files(request: Request):
+    """複数の model_assets/{path} を一括削除"""
+    body = await request.json()
+    paths = body.get("paths", [])
+    if not paths:
+        raise HTTPException(status_code=400, detail="paths は必須です")
+    errors = []
+    deleted = 0
+    for path in paths:
+        path = path.strip()
+        if ".." in path or path.startswith("/") or not path.endswith(".safetensors"):
+            errors.append(f"Invalid path: {path}")
+            continue
+        try:
+            trainer.delete_model_file(path)
+            deleted += 1
+        except Exception as e:
+            errors.append(str(e))
+    if errors and deleted == 0:
+        raise HTTPException(status_code=500, detail="\n".join(errors))
+    return {"ok": True, "deleted": deleted, "errors": errors}
+
+
 # ── 音声変換ページ ────────────────────────────────────────────────────────────
 _AUDIO_CONVERT_DIR = Path("/tmp/audio_convert")
 
