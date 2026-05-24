@@ -84,6 +84,60 @@ def write_esd_list(model_name: str, content: str) -> None:
     container.put_archive(f"/app/Data/{model_name}", buf.getvalue())
 
 
+def list_safetensors_with_meta() -> list[dict]:
+    """
+    model_assets/ 内の .safetensors ファイルをサイズ情報付きで返す。
+    戻り値: [{"path": "dir/file.safetensors", "dir": "dir", "name": "file.safetensors", "size": 123456}, ...]
+    """
+    import json as _json
+    client = get_client()
+    container = get_container(client)
+    script = (
+        "import os, json\n"
+        "base='model_assets'\n"
+        "out=[]\n"
+        "if os.path.isdir(base):\n"
+        " for d in sorted(os.listdir(base)):\n"
+        "  dp=os.path.join(base,d)\n"
+        "  if not os.path.isdir(dp): continue\n"
+        "  for f in sorted(os.listdir(dp)):\n"
+        "   if not f.endswith('.safetensors'): continue\n"
+        "   fp=os.path.join(dp,f)\n"
+        "   try: sz=os.path.getsize(fp)\n"
+        "   except: sz=0\n"
+        "   out.append({'path':d+'/'+f,'dir':d,'name':f,'size':sz})\n"
+        "print(json.dumps(out))\n"
+    )
+    result = container.exec_run(["python3", "-c", script], workdir="/app")
+    return _json.loads(result.output.decode(errors="replace"))
+
+
+def stream_model_file(rel_path: str):
+    """model_assets/{rel_path} の内容をチャンクで yield するジェネレータ（ストリーミングDL用）"""
+    client = get_client()
+    container = get_container(client)
+    result = container.exec_run(
+        ["cat", f"/app/model_assets/{rel_path}"],
+        stream=True,
+        demux=False,
+        workdir="/app",
+    )
+    for chunk in result.output:
+        yield chunk
+
+
+def delete_model_file(rel_path: str) -> None:
+    """model_assets/{rel_path} をコンテナ内から削除する"""
+    client = get_client()
+    container = get_container(client)
+    result = container.exec_run(
+        ["rm", "-f", f"/app/model_assets/{rel_path}"],
+        workdir="/app",
+    )
+    if result.exit_code != 0:
+        raise RuntimeError(result.output.decode(errors="replace"))
+
+
 def list_safetensors() -> list[str]:
     """
     コンテナ内 /app/model_assets/ にある .safetensors ファイルを列挙し、

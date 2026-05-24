@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+{% block title %}モデル管理 - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  .page-title { font-size: 1.2rem; color: var(--text); font-weight: 700; }
+  .page-desc { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+  /* 統計バー */
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.5rem 1rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .stat-chip strong { color: var(--text); font-weight: 700; }
+
+  /* ディレクトリカード */
+  .dir-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .dir-card:hover { border-color: var(--border-light); }
+  .dir-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.015);
+    cursor: pointer;
+    user-select: none;
+  }
+  .dir-header:hover { background: rgba(255,255,255,0.03); }
+  .dir-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .dir-icon { font-size: 1rem; opacity: 0.7; }
+  .dir-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .dir-count {
+    background: rgba(255,255,255,0.06);
+    padding: 0.1rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .dir-toggle { font-size: 0.65rem; opacity: 0.4; transition: transform 0.2s; }
+  .dir-card.collapsed .dir-toggle { transform: rotate(-90deg); }
+
+  /* ファイル行 */
+  .file-list { padding: 0.3rem 0; }
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.1s;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .file-row:hover { background: rgba(255,255,255,0.025); }
+  .file-icon { font-size: 0.9rem; opacity: 0.5; flex-shrink: 0; }
+  .file-name {
+    flex: 1;
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    font-family: monospace;
+    word-break: break-all;
+    min-width: 0;
+  }
+  .file-name em {
+    font-style: normal;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+  .size-chip {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .file-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+  /* アクションボタン */
+  .btn-dl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(96,165,250,0.25);
+    background: var(--info-bg);
+    color: var(--info);
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-dl:hover { background: rgba(96,165,250,0.18); border-color: rgba(96,165,250,0.4); text-decoration: none; }
+  .btn-del {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(248,113,113,0.2);
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-del:hover { background: var(--danger-bg); color: var(--danger); border-color: rgba(248,113,113,0.35); }
+
+  /* ローディング・空 */
+  .loading-row {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+  .empty-state {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 3rem;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* 削除中スピナー */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-del.deleting { pointer-events: none; opacity: 0.5; }
+  .btn-del.deleting::before {
+    content: '⏳';
+    animation: spin 1s linear infinite;
+    display: inline-block;
+  }
+
+  /* エラーバナー */
+  .error-banner {
+    background: var(--danger-bg);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 10px;
+    padding: 0.75rem 1.1rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.84rem;
+    color: var(--danger);
+    display: none;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">📦 モデル管理</div>
+    <div class="page-desc">model_assets/ 内の学習済みモデルをダウンロード・削除できます</div>
+  </div>
+  <button class="btn btn-secondary" onclick="loadModels()">🔄 更新</button>
+</div>
+
+<div class="error-banner" id="error-banner"></div>
+
+<div class="stats-bar" id="stats-bar" style="display:none;">
+  <div class="stat-chip">モデル数: <strong id="stat-count">—</strong></div>
+  <div class="stat-chip">合計サイズ: <strong id="stat-size">—</strong></div>
+  <div class="stat-chip">フォルダ数: <strong id="stat-dirs">—</strong></div>
+</div>
+
+<div id="model-list">
+  <div class="loading-row">⏳ モデル一覧を読み込み中...</div>
+</div>
+
+<script>
+// ── ユーティリティ ────────────────────────────────────────────────────────────
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+// ── モデル一覧ロード ─────────────────────────────────────────────────────────
+async function loadModels() {
+  document.getElementById('model-list').innerHTML =
+    '<div class="loading-row">⏳ モデル一覧を読み込み中...</div>';
+  document.getElementById('stats-bar').style.display = 'none';
+  document.getElementById('error-banner').style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/models/list');
+    if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
+    const { models } = await res.json();
+    renderModels(models);
+  } catch(e) {
+    showError('モデル一覧の取得に失敗しました: ' + e.message);
+    document.getElementById('model-list').innerHTML =
+      '<div class="empty-state"><div class="empty-icon">⚠️</div><p>Docker サーバーへの接続を確認してください</p></div>';
+  }
+}
+
+// ── レンダリング ─────────────────────────────────────────────────────────────
+function renderModels(models) {
+  const container = document.getElementById('model-list');
+
+  if (models.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>model_assets/ にモデルファイルが見つかりません</p>
+      </div>`;
+    return;
+  }
+
+  // ディレクトリ別にグループ化
+  const groups = {};
+  let totalSize = 0;
+  for (const m of models) {
+    if (!groups[m.dir]) groups[m.dir] = [];
+    groups[m.dir].push(m);
+    totalSize += m.size;
+  }
+
+  // 統計バー更新
+  document.getElementById('stat-count').textContent = models.length;
+  document.getElementById('stat-size').textContent  = fmtSize(totalSize);
+  document.getElementById('stat-dirs').textContent  = Object.keys(groups).length;
+  document.getElementById('stats-bar').style.display = 'flex';
+
+  // カード生成
+  container.innerHTML = '';
+  for (const [dir, files] of Object.entries(groups)) {
+    const dirSize = files.reduce((s, f) => s + f.size, 0);
+    const card = document.createElement('div');
+    card.className = 'dir-card';
+    card.dataset.dir = dir;
+
+    const header = document.createElement('div');
+    header.className = 'dir-header';
+    header.innerHTML = `
+      <div class="dir-name">
+        <span class="dir-icon">📁</span>
+        ${escHtml(dir)}
+      </div>
+      <div class="dir-meta">
+        <span>${fmtSize(dirSize)}</span>
+        <span class="dir-count">${files.length} ファイル</span>
+        <span class="dir-toggle">▼</span>
+      </div>`;
+    header.addEventListener('click', () => {
+      card.classList.toggle('collapsed');
+      const fl = card.querySelector('.file-list');
+      fl.style.display = card.classList.contains('collapsed') ? 'none' : 'block';
+    });
+
+    const fileList = document.createElement('div');
+    fileList.className = 'file-list';
+    for (const f of files) {
+      fileList.appendChild(buildFileRow(f));
+    }
+
+    card.appendChild(header);
+    card.appendChild(fileList);
+    container.appendChild(card);
+  }
+}
+
+function buildFileRow(f) {
+  const row = document.createElement('div');
+  row.className = 'file-row';
+  row.id = 'file-' + f.path.replace(/[^a-zA-Z0-9]/g, '_');
+
+  row.innerHTML = `
+    <span class="file-icon">🔷</span>
+    <span class="file-name">${escHtml(f.name)}</span>
+    <span class="size-chip">${fmtSize(f.size)}</span>
+    <div class="file-actions">
+      <a class="btn-dl" href="/api/models/download?path=${encodeURIComponent(f.path)}" download="${escHtml(f.name)}">
+        ⬇ DL
+      </a>
+      <button class="btn-del" onclick="deleteModel(${JSON.stringify(f.path)}, this)">
+        🗑
+      </button>
+    </div>`;
+  return row;
+}
+
+// ── 削除 ─────────────────────────────────────────────────────────────────────
+async function deleteModel(path, btn) {
+  const name = path.split('/').pop();
+  if (!confirm(`「${name}」を削除しますか？\n\nこの操作は取り消せません。`)) return;
+
+  btn.classList.add('deleting');
+  btn.textContent = '';
+
+  try {
+    const res = await fetch('/api/models/delete', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
+
+    // 行を削除 → ディレクトリが空になったらカードも削除
+    const rowId = 'file-' + path.replace(/[^a-zA-Z0-9]/g, '_');
+    const row = document.getElementById(rowId);
+    const fileList = row?.closest('.file-list');
+    row?.remove();
+    if (fileList && fileList.children.length === 0) {
+      fileList.closest('.dir-card')?.remove();
+    }
+
+    // 統計を更新
+    loadModels();
+  } catch(e) {
+    btn.classList.remove('deleting');
+    btn.textContent = '🗑';
+    alert('削除に失敗しました: ' + e.message);
+  }
+}
+
+// ── XSS対策 ──────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// 初期ロード
+loadModels();
+</script>
+{% endblock %}

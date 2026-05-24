@@ -249,6 +249,49 @@ def delete_job(job_id: int, db: Session = Depends(get_db)):
     return RedirectResponse("/", status_code=303)
 
 
+# ── モデル管理ページ ─────────────────────────────────────────────────────────────
+@app.get("/models", response_class=HTMLResponse)
+def models_page(request: Request):
+    return templates.TemplateResponse("models.html", {"request": request})
+
+
+@app.get("/api/models/list")
+def list_models_with_meta():
+    """model_assets/ 内の safetensors 一覧（サイズ付き）"""
+    try:
+        models = trainer.list_safetensors_with_meta()
+        return {"models": models}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/models/download")
+def download_model_file(path: str):
+    """コンテナ内の model_assets/{path} をストリーミングダウンロード"""
+    if ".." in path or path.startswith("/") or not path.endswith(".safetensors"):
+        raise HTTPException(status_code=400, detail="Invalid path")
+    filename = path.split("/")[-1]
+    return StreamingResponse(
+        trainer.stream_model_file(path),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.delete("/api/models/delete")
+async def delete_model_file_api(request: Request):
+    """コンテナ内の model_assets/{path} を削除"""
+    body = await request.json()
+    path = body.get("path", "").strip()
+    if ".." in path or path.startswith("/") or not path.endswith(".safetensors"):
+        raise HTTPException(status_code=400, detail="Invalid path")
+    try:
+        trainer.delete_model_file(path)
+        return {"ok": True}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ── AIVM変換ページ ────────────────────────────────────────────────────────────
 @app.get("/convert", response_class=HTMLResponse)
 def convert_page(request: Request):
