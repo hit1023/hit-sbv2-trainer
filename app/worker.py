@@ -122,8 +122,8 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         # --- 7. モデルマージ（MERGE_ENABLED=True かつ job.do_merge=True の場合のみ） ---
         if settings.MERGE_ENABLED and job.do_merge:
             crud.update_status(db, job, "merging")
-            log(f"[step 7/{total_steps}] モデルマージ中...\n")
-            pipeline.merge(job.model_name, log)
+            log(f"[step 7/{total_steps}] モデルマージ中 ({job.gender})...\n")
+            pipeline.merge(job.model_name, log, gender=job.gender)
 
         # --- 完了 ---
         pipeline.cleanup(job.model_name, log)

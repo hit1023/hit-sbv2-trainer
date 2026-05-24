@@ -163,6 +163,31 @@
   .badge-rec  { background: var(--success-bg); color: var(--success); }
   .badge-edit { background: var(--warning-bg); color: var(--warning); }
 
+  /* 性別セレクター */
+  .gender-selector {
+    display: flex;
+    gap: 0.8rem;
+  }
+  .gender-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+  .gender-option:hover { border-color: var(--border-light); background: rgba(255,255,255,0.03); }
+  .gender-option input[type=radio] { display: none; }
+  .gender-option.selected-male  { border-color: var(--info);    background: var(--info-bg); }
+  .gender-option.selected-female { border-color: var(--purple); background: var(--purple-bg); }
+  .gender-icon { font-size: 1.5rem; line-height: 1; }
+  .gender-label { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+  .gender-sub   { font-size: 0.73rem; color: var(--text-muted); margin-top: 0.1rem; }
+
   /* マージチェックボックス */
   .merge-check-wrap {
     background: rgba(192,132,252,0.06);
@@ -242,6 +267,29 @@
         <label>モデル名（スピーカー名）</label>
         <input type="text" name="model_name" placeholder="例: amitaro_v2" required>
         <div class="hint">学習結果の保存フォルダ名になります。英数字・アンダースコア推奨。同名のジョブが実行中の場合は登録できません。</div>
+      </div>
+
+      <div class="field">
+        <label>声の性別</label>
+        <input type="hidden" name="gender" id="gender-input" value="female">
+        <div class="gender-selector">
+          <label class="gender-option selected-female" id="opt-female" onclick="selectGender('female')">
+            <input type="radio" name="_gender_ui" value="female" checked>
+            <span class="gender-icon">👩</span>
+            <div>
+              <div class="gender-label">女性</div>
+              <div class="gender-sub">マージ先: Anneli</div>
+            </div>
+          </label>
+          <label class="gender-option" id="opt-male" onclick="selectGender('male')">
+            <input type="radio" name="_gender_ui" value="male">
+            <span class="gender-icon">👨</span>
+            <div>
+              <div class="gender-label">男性</div>
+              <div class="gender-sub">マージ先: jvnv-M2-jp</div>
+            </div>
+          </label>
+        </div>
       </div>
 
       <div class="row">
@@ -376,6 +424,14 @@
         files.map(f => `<span style="color:var(--text-muted);">${f.name} (${(f.size/1024).toFixed(0)} KB)</span>`).join('<br>')
       : '';
   }
+
+  function selectGender(g) {
+    document.getElementById('gender-input').value = g;
+    document.getElementById('opt-female').className = 'gender-option' + (g === 'female' ? ' selected-female' : '');
+    document.getElementById('opt-male').className   = 'gender-option' + (g === 'male'   ? ' selected-male'   : '');
+  }
+  // 初期化
+  selectGender('female');
 
   function selectMode(mode) {
     document.getElementById('mode-input').value = mode;

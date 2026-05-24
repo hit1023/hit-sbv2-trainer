@@ -37,6 +37,7 @@ with engine.connect() as _conn:
         "ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 'full'",
         "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
         "ALTER TABLE jobs ADD COLUMN pretrained_model VARCHAR(512)",
+        "ALTER TABLE jobs ADD COLUMN gender VARCHAR(10) DEFAULT 'female'",
     ]:
         try:
             _conn.execute(text(_sql))
@@ -87,6 +88,7 @@ async def create_job(
     mode: str = Form("full"),
     do_merge: str | None = Form(None),        # チェックボックス: "1" or None
     pretrained_model: str = Form(""),          # "" = デフォルト(pretrained_jp_extra)
+    gender: str = Form("female"),              # "male" / "female"
     wav_files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
 ):
@@ -115,6 +117,7 @@ async def create_job(
         mode=mode,
         do_merge=(do_merge == "1") and settings.MERGE_ENABLED,
         pretrained_model=pretrained_model.strip() or None,
+        gender=gender if gender in ("male", "female") else "female",
     )
 
     # WAVを一時保存

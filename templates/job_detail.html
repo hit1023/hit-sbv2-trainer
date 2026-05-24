@@ -230,6 +230,10 @@
     <div class="label">MOS スコア</div>
     <div class="value">{{ '%.3f' % job.mos_score if job.mos_score else '-' }}</div>
   </div>
+  <div class="meta-item">
+    <div class="label">性別</div>
+    <div class="value">{% if job.gender == 'male' %}👨 男性{% else %}👩 女性{% endif %}</div>
+  </div>
   <div class="meta-item" style="grid-column: 1 / -1;">
     <div class="label">ベースモデル</div>
     <div class="value" style="font-size:0.82rem; color:{% if job.pretrained_model %}var(--teal){% else %}var(--text-muted){% endif %};">

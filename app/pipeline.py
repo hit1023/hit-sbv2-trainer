@@ -229,11 +229,13 @@ def _find_latest_safetensors(model_name: str) -> str | None:
     return filename or None
 
 
-def merge(model_name: str, log: LogCallback) -> bool:
+def merge(model_name: str, log: LogCallback, gender: str = "female") -> bool:
     """
     コンテナ内の gradio_tabs/merge.py を docker exec で直接呼び出し、
     学習済みモデルとベースモデルを3パターンでマージする。
     外部サーバー不要。MERGE_ENABLED=False の場合はスキップ。
+
+    gender: "male" / "female" — マージ先ベースモデルの選択に使用
     """
     if not settings.MERGE_ENABLED:
         log("  [merge] MERGE_ENABLED=False のためスキップします\n")
@@ -246,25 +248,19 @@ def merge(model_name: str, log: LogCallback) -> bool:
 
     model_a_path = f"/app/model_assets/{model_name}/{filename}"
 
-    # 性別判定（モデル名に female/male が含まれる場合）
-    if "female" in model_name.lower():
-        gender = "female"
+    # gender 引数でベースモデルを選択（モデル名に依存しない）
+    if gender == "female":
         model_b_path = f"/app/model_assets/{settings.MERGE_BASE_FEMALE}"
     else:
-        gender = "male"
         model_b_path = f"/app/model_assets/{settings.MERGE_BASE_MALE}"
 
     log(f"  [merge] model_a : {model_a_path}\n")
     log(f"  [merge] model_b : {model_b_path} ({gender})\n")
 
-    # output_name のベース部分（ノートブックと同じロジック）
-    today = datetime.now().strftime("%m%d")
-    base = re.sub(r"^\d{4}_", "", model_name)
-    base = re.sub(r"[_]?(female|male)", "", base, flags=re.IGNORECASE).strip("_")
-
+    # output_name: モデル名をそのままプレフィックスに使用
     success = 0
     for idx, params in enumerate(_MERGE_PARAM_SETS):
-        output_name = f"{today}_mix_{base}_{gender}_{idx + 1}"
+        output_name = f"{model_name}_mix_{idx + 1}"
         log(f"  [merge {idx + 1}/3] {output_name} ...\n")
 
         # 変数をプレースホルダーで埋め込み（f-string内の波括弧衝突を回避）

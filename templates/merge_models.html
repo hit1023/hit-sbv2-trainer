@@ -294,10 +294,7 @@ document.getElementById('model-a').addEventListener('change', function() {
   if (!val) return;
   // "SomeName/SomeName_eXXX_sYYYY.safetensors" → "SomeName"
   const base = val.split('/')[0];
-  const today = new Date();
-  const mm = String(today.getMonth()+1).padStart(2,'0');
-  const dd = String(today.getDate()).padStart(2,'0');
-  document.getElementById('output-name').value = `${mm}${dd}_mix_${base}_custom`;
+  document.getElementById('output-name').value = `${base}_mix_custom`;
 });
 
 // ── マージ実行 ───────────────────────────────────────────────

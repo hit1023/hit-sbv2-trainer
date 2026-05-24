@@ -26,7 +26,8 @@ class Job(Base):
     do_merge: Mapped[bool] = mapped_column(Boolean, default=True)
     pretrained_model: Mapped[str | None] = mapped_column(String(512), nullable=True)
     # pretrained_model: None = デフォルト(pretrained_jp_extra) / "jvnv-M2-jp/xxx.safetensors" など
-    # do_merge: True のときのみ学習後にマージステップを実行（MERGE_ENABLED=True の場合のみ有効）
+    gender: Mapped[str] = mapped_column(String(10), default="female")
+    # gender: "male" / "female" — マージ時のベースモデル選択とファイル名に使用
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
