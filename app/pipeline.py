@@ -151,17 +151,21 @@ def train(model_name: str, log: LogCallback, hf_offline: bool = False) -> int:
     """JP Extra モデルで学習（config は preprocess_all が生成済み）"""
     # CUDA_VISIBLE_DEVICES を明示的に設定する。
     # mm-sbv2 コンテナは推論サーバー向けに CUDA_VISIBLE_DEVICES="" で起動しているため、
-    # docker exec 経由の学習では bash -c で上書きしないと GPU が見えない。
+    # docker exec 経由では GPU が見えない。
+    # "unset + 再設定" で空文字列による上書きを確実に排除する。
     # hf_offline=True の場合は HF_HUB_OFFLINE=1 を追加して HuggingFace への
     # ネットワークアクセスを抑制し、setup_custom_pretrained_g で配置済みの
     # ローカルファイルを強制的に使用する。
-    env_prefix = "HF_HUB_OFFLINE=1 " if hf_offline else ""
-    return _run([
-        "bash", "-c",
-        f"{env_prefix}CUDA_VISIBLE_DEVICES=0 python train_ms_jp_extra.py"
+    hf_env = "export HF_HUB_OFFLINE=1; " if hf_offline else ""
+    cmd = (
+        f"unset CUDA_VISIBLE_DEVICES; "
+        f"export CUDA_VISIBLE_DEVICES=0; "
+        f"{hf_env}"
+        f"python train_ms_jp_extra.py"
         f" -m Data/{model_name}"
-        f" -c Data/{model_name}/config.json",
-    ], log)
+        f" -c Data/{model_name}/config.json"
+    )
+    return _run(["bash", "-c", cmd], log)
 
 
 def evaluate_mos(model_name: str, log: LogCallback) -> float | None:
