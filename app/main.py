@@ -266,15 +266,19 @@ def list_models_with_meta():
 
 
 @app.get("/api/models/download")
-def download_model_file(path: str):
-    """コンテナ内の model_assets/{path} をストリーミングダウンロード"""
-    if ".." in path or path.startswith("/") or not path.endswith(".safetensors"):
-        raise HTTPException(status_code=400, detail="Invalid path")
-    filename = path.split("/")[-1]
+def download_model_zip(dir: str):
+    """model_assets/{dir}/ を ZIP にしてストリーミングダウンロード"""
+    import re
+    if not re.match(r'^[A-Za-z0-9._-]+$', dir):
+        raise HTTPException(status_code=400, detail="Invalid directory name")
+    try:
+        zip_path = trainer.create_model_zip(dir)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
     return StreamingResponse(
-        trainer.stream_model_file(path),
-        media_type="application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        trainer.stream_zip_file(zip_path),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{dir}.zip"'},
     )
 
 

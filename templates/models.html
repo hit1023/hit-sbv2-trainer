@@ -45,7 +45,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.85rem 1.2rem;
+    padding: 0.7rem 1.2rem;
     border-bottom: 1px solid var(--border);
     background: rgba(255,255,255,0.015);
     cursor: pointer;
@@ -121,7 +121,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.3rem 0.75rem;
+    padding: 0.28rem 0.75rem;
     border-radius: 6px;
     font-size: 0.78rem;
     font-weight: 600;
@@ -291,8 +291,14 @@ function renderModels(models) {
         ${escHtml(dir)}
       </div>
       <div class="dir-meta">
-        <span>${fmtSize(dirSize)}</span>
+        <span style="color:var(--text-muted);">${fmtSize(dirSize)}</span>
         <span class="dir-count">${files.length} ファイル</span>
+        <a class="btn-dl" href="/api/models/download?dir=${encodeURIComponent(dir)}"
+           download="${escHtml(dir)}.zip"
+           onclick="event.stopPropagation()"
+           title="フォルダ全体をZIPでダウンロード（safetensors + config.json + style_vectors.npy）">
+          ⬇ ZIP
+        </a>
         <span class="dir-toggle">▼</span>
       </div>`;
     header.addEventListener('click', () => {
@@ -318,16 +324,19 @@ function buildFileRow(f) {
   row.className = 'file-row';
   row.id = 'file-' + f.path.replace(/[^a-zA-Z0-9]/g, '_');
 
+  // ファイル種別アイコン
+  const icon = f.name.endsWith('.safetensors') ? '🔷'
+              : f.name.endsWith('.npy')         ? '📊'
+              : f.name.endsWith('.json')        ? '📄'
+              : '📎';
+
   row.innerHTML = `
-    <span class="file-icon">🔷</span>
+    <span class="file-icon">${icon}</span>
     <span class="file-name">${escHtml(f.name)}</span>
     <span class="size-chip">${fmtSize(f.size)}</span>
     <div class="file-actions">
-      <a class="btn-dl" href="/api/models/download?path=${encodeURIComponent(f.path)}" download="${escHtml(f.name)}">
-        ⬇ DL
-      </a>
-      <button class="btn-del" onclick="deleteModel(${JSON.stringify(f.path)}, this)">
-        🗑
+      <button class="btn-del" onclick="deleteModel(${JSON.stringify(f.path)}, this)" title="このファイルを削除">
+        🗑 削除
       </button>
     </div>`;
   return row;

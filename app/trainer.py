@@ -112,18 +112,50 @@ def list_safetensors_with_meta() -> list[dict]:
     return _json.loads(result.output.decode(errors="replace"))
 
 
-def stream_model_file(rel_path: str):
-    """model_assets/{rel_path} の内容をチャンクで yield するジェネレータ（ストリーミングDL用）"""
+def create_model_zip(dir_name: str) -> str:
+    """
+    model_assets/{dir_name}/ 内の全ファイルをコンテナ内でZIP化し、
+    一時ファイルのパスを返す。呼び出し後は stream_zip_file() でストリーミングする。
+    ZIP_STORED（無圧縮）を使用: safetensors/npy はすでにバイナリで圧縮効果が薄く、
+    CPU負荷と時間を節約するため。
+    """
     client = get_client()
     container = get_container(client)
-    result = container.exec_run(
-        ["cat", f"/app/model_assets/{rel_path}"],
-        stream=True,
-        demux=False,
-        workdir="/app",
+    zip_path = f"/tmp/mm_dl_{dir_name}.zip"
+    script = (
+        "import zipfile, os\n"
+        f"src = '/app/model_assets/{dir_name}'\n"
+        f"out = '{zip_path}'\n"
+        "with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as z:\n"
+        "    for f in sorted(os.listdir(src)):\n"
+        "        fp = os.path.join(src, f)\n"
+        "        if os.path.isfile(fp):\n"
+        "            z.write(fp, f)\n"
+        "print('zip_done')\n"
     )
-    for chunk in result.output:
-        yield chunk
+    result = container.exec_run(["python3", "-c", script])
+    if result.exit_code != 0:
+        raise RuntimeError(result.output.decode(errors="replace"))
+    return zip_path
+
+
+def stream_zip_file(zip_path: str):
+    """
+    コンテナ内の zip_path をストリーミングし、完了後に削除するジェネレータ。
+    create_model_zip() の戻り値を渡す。
+    """
+    client = get_client()
+    container = get_container(client)
+    try:
+        result = container.exec_run(
+            ["cat", zip_path],
+            stream=True,
+            demux=False,
+        )
+        for chunk in result.output:
+            yield chunk
+    finally:
+        container.exec_run(["rm", "-f", zip_path])
 
 
 def delete_model_file(rel_path: str) -> None:
