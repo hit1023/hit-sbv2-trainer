@@ -264,9 +264,16 @@
       <input type="hidden" name="mode" id="mode-input" value="full">
 
       <div class="field">
-        <label>モデル名（スピーカー名）</label>
-        <input type="text" name="model_name" placeholder="例: amitaro_v2" required>
-        <div class="hint">学習結果の保存フォルダ名になります。英数字・アンダースコア推奨。同名のジョブが実行中の場合は登録できません。</div>
+        <label>スピーカー名（ベース）</label>
+        <input type="text" name="model_name" id="model-name-input" placeholder="例: amitaro_v2" required
+               oninput="updateNamePreview()">
+        <div class="hint">英数字・アンダースコア推奨。日付・性別は自動付加されます。</div>
+        <div id="name-preview" style="display:none; margin-top:0.5rem; padding:0.45rem 0.75rem;
+             background:rgba(45,212,191,0.07); border:1px solid rgba(45,212,191,0.2);
+             border-radius:6px; font-size:0.8rem; color:var(--teal);">
+          <span style="color:var(--text-muted);">生成されるモデル名:</span>
+          <strong id="name-preview-val"></strong>
+        </div>
       </div>
 
       <div class="field">
@@ -429,7 +436,22 @@
     document.getElementById('gender-input').value = g;
     document.getElementById('opt-female').className = 'gender-option' + (g === 'female' ? ' selected-female' : '');
     document.getElementById('opt-male').className   = 'gender-option' + (g === 'male'   ? ' selected-male'   : '');
+    updateNamePreview();
   }
+
+  function updateNamePreview() {
+    const base = document.getElementById('model-name-input').value.trim();
+    const gender = document.getElementById('gender-input').value;
+    const preview = document.getElementById('name-preview');
+    const previewVal = document.getElementById('name-preview-val');
+    if (!base) { preview.style.display = 'none'; return; }
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    previewVal.textContent = `${mm}${dd}_${base}_${gender}`;
+    preview.style.display = 'block';
+  }
+
   // 初期化
   selectGender('female');
 

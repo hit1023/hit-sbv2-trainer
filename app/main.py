@@ -92,32 +92,39 @@ async def create_job(
     wav_files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
 ):
-    if not model_name.strip():
+    base_name = model_name.strip()
+    if not base_name:
         raise HTTPException(status_code=400, detail="モデル名を入力してください")
     if not wav_files or wav_files[0].filename == "":
         raise HTTPException(status_code=400, detail="WAVファイルを選択してください")
     if mode not in ("full", "review"):
         mode = "full"
+    g = gender if gender in ("male", "female") else "female"
+
+    # モデル名を自動生成: {MMDD}_{base_name}_{gender}
+    from datetime import datetime as _dt
+    today = _dt.now().strftime("%m%d")
+    full_model_name = f"{today}_{base_name}_{g}"
 
     # 同名のアクティブジョブが存在する場合は登録拒否（データ混在防止）
-    existing = crud.get_active_job_by_model(db, model_name.strip())
+    existing = crud.get_active_job_by_model(db, full_model_name)
     if existing:
         return RedirectResponse(
-            f"/jobs/new?error={model_name.strip()} は現在 Job+%23{existing.id} で処理中です。完了後に登録してください。",
+            f"/jobs/new?error={full_model_name} は現在 Job+%23{existing.id} で処理中です。完了後に登録してください。",
             status_code=303,
         )
 
     # DBにジョブ作成
     job = crud.create_job(
         db,
-        model_name=model_name.strip(),
+        model_name=full_model_name,
         wav_count=len(wav_files),
         epochs=epochs,
         batch_size=batch_size,
         mode=mode,
         do_merge=(do_merge == "1") and settings.MERGE_ENABLED,
         pretrained_model=pretrained_model.strip() or None,
-        gender=gender if gender in ("male", "female") else "female",
+        gender=g,
     )
 
     # WAVを一時保存

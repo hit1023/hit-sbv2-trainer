@@ -265,10 +265,19 @@ def merge(model_name: str, log: LogCallback, gender: str = "female") -> bool:
     log(f"  [merge] model_a : {model_a_path}\n")
     log(f"  [merge] model_b : {model_b_path} ({gender})\n")
 
-    # output_name: モデル名をそのままプレフィックスに使用
+    # output_name: {MMDD}_mix_{base_name}_{gender}_{n}
+    # model_name の形式は "{MMDD}_{base}_{gender}" なので先頭5文字（日付+アンダースコア）を除いてinsertする
+    today = datetime.now().strftime("%m%d")
+    m_date = re.match(r"^(\d{4})_(.+)$", model_name)
+    if m_date:
+        output_base = m_date.group(2)   # "houjyou1_male"
+        name_prefix = f"{today}_mix_{output_base}"
+    else:
+        name_prefix = f"{today}_mix_{model_name}"
+
     success = 0
     for idx, params in enumerate(_MERGE_PARAM_SETS):
-        output_name = f"{model_name}_mix_{idx + 1}"
+        output_name = f"{name_prefix}_{idx + 1}"
         log(f"  [merge {idx + 1}/3] {output_name} ...\n")
 
         # 変数をプレースホルダーで埋め込み（f-string内の波括弧衝突を回避）
