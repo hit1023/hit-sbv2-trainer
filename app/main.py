@@ -296,6 +296,75 @@ async def delete_model_file_api(request: Request):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ── 音声変換ページ ────────────────────────────────────────────────────────────
+_AUDIO_CONVERT_DIR = Path("/tmp/audio_convert")
+
+_ALLOWED_AUDIO_SUFFIXES = {
+    ".mp3", ".m4a", ".ogg", ".flac", ".aac",
+    ".opus", ".webm", ".wma", ".mp4", ".mov", ".wav",
+}
+
+@app.get("/audio-convert", response_class=HTMLResponse)
+def audio_convert_page(request: Request):
+    return templates.TemplateResponse("audio_convert.html", {"request": request})
+
+
+@app.post("/api/audio/convert")
+async def convert_audio(
+    file: UploadFile = File(...),
+    sample_rate: int = Form(44100),
+    channels: int = Form(2),
+):
+    """音声ファイルを WAV に変換して返す（ffmpeg使用）"""
+    suffix = Path(file.filename or "input").suffix.lower()
+    if suffix not in _ALLOWED_AUDIO_SUFFIXES:
+        raise HTTPException(status_code=400, detail=f"非対応形式: {suffix}")
+    if sample_rate not in (16000, 44100, 48000):
+        sample_rate = 44100
+    if channels not in (1, 2):
+        channels = 2
+
+    _AUDIO_CONVERT_DIR.mkdir(parents=True, exist_ok=True)
+    job_id = str(uuid.uuid4())
+    input_path  = _AUDIO_CONVERT_DIR / f"{job_id}{suffix}"
+    output_path = _AUDIO_CONVERT_DIR / f"{job_id}.wav"
+
+    with input_path.open("wb") as f:
+        shutil.copyfileobj(file.file, f)
+
+    try:
+        result = subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(input_path),
+                "-ar", str(sample_rate),
+                "-ac", str(channels),
+                "-sample_fmt", "s16",
+                str(output_path),
+            ],
+            capture_output=True,
+            timeout=600,
+        )
+        if result.returncode != 0:
+            err = result.stderr.decode(errors="replace")
+            raise HTTPException(status_code=422, detail=err[-800:])
+    except subprocess.TimeoutExpired:
+        raise HTTPException(status_code=500, detail="変換タイムアウト（10分）")
+    finally:
+        input_path.unlink(missing_ok=True)
+
+    if not output_path.exists():
+        raise HTTPException(status_code=500, detail="変換後ファイルが見つかりません")
+
+    stem = Path(file.filename or "output").stem
+    from starlette.background import BackgroundTask
+    return FileResponse(
+        path=str(output_path),
+        media_type="audio/wav",
+        filename=f"{stem}.wav",
+        background=BackgroundTask(lambda p=output_path: p.unlink(missing_ok=True)),
+    )
+
+
 # ── AIVM変換ページ ────────────────────────────────────────────────────────────
 @app.get("/convert", response_class=HTMLResponse)
 def convert_page(request: Request):

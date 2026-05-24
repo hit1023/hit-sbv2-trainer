@@ -1,0 +1,428 @@
+{% extends "base.html" %}
+{% block title %}音声変換 - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .page-header { margin-bottom: 1.5rem; }
+  .page-title  { font-size: 1.2rem; color: var(--text); font-weight: 700; }
+  .page-desc   { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.6; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ドロップゾーン */
+  .drop-zone {
+    border: 2px dashed var(--border-light);
+    border-radius: 14px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--card);
+    margin-bottom: 1.2rem;
+  }
+  .drop-zone.drag-over { border-color: var(--primary); background: rgba(124,92,252,0.06); }
+  .drop-zone input[type=file] { display: none; }
+  .dz-icon  { font-size: 2.2rem; margin-bottom: 0.5rem; }
+  .dz-title { font-size: 0.92rem; color: var(--text-sub); font-weight: 600; }
+  .dz-sub   { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; }
+  .dz-formats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    justify-content: center;
+    margin-top: 0.8rem;
+  }
+  .fmt-tag {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: monospace;
+  }
+
+  /* ファイルリスト */
+  .file-list-wrap { margin-bottom: 1.2rem; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.65rem 0.9rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 0.45rem;
+    transition: border-color 0.15s;
+  }
+  .file-item.done    { border-color: rgba(74,222,128,0.3); }
+  .file-item.error   { border-color: rgba(248,113,113,0.3); }
+  .file-item.running { border-color: rgba(96,165,250,0.3); }
+  .file-icon { font-size: 1rem; flex-shrink: 0; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 0.84rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-size { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
+  .file-err  { font-size: 0.72rem; color: var(--danger); margin-top: 0.15rem; white-space: pre-wrap; word-break: break-all; }
+  .status-badge {
+    padding: 0.15rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .st-waiting  { background: rgba(255,255,255,0.05); color: var(--text-muted); }
+  .st-running  { background: var(--info-bg);    color: var(--info); }
+  .st-done     { background: var(--success-bg); color: var(--success); }
+  .st-error    { background: var(--danger-bg);  color: var(--danger); }
+  .btn-remove {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0.1rem 0.25rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+    transition: color 0.1s;
+  }
+  .btn-remove:hover { color: var(--danger); }
+
+  /* 設定パネル */
+  .settings-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.3rem;
+  }
+  .settings-card h3 {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row { margin-bottom: 1rem; }
+  .setting-label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 500; }
+  .seg-btns { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+  .seg-btn {
+    flex: 1;
+    padding: 0.4rem 0.5rem;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .seg-btn.active { background: rgba(124,92,252,0.15); border-color: rgba(124,92,252,0.4); color: var(--primary); }
+  .seg-btn:hover:not(.active) { border-color: var(--border-light); color: var(--text-sub); }
+
+  .hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 0.35rem;
+    line-height: 1.55;
+  }
+  .hint strong { color: var(--text-sub); font-weight: 600; }
+
+  /* 実行ボタン */
+  .run-area { margin-top: 1.2rem; }
+  .btn-convert {
+    width: 100%;
+    padding: 0.65rem;
+    background: var(--grad);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-convert:hover:not(:disabled) { opacity: 0.88; }
+  .btn-convert:disabled { opacity: 0.45; cursor: not-allowed; }
+  .result-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; text-align: center; line-height: 1.5; }
+
+  /* プログレス */
+  .progress-bar-wrap {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    margin-top: 1rem;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--grad);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; animation: spin 1s linear infinite; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🎵 音声変換 → WAV</div>
+  <div class="page-desc">
+    mp3 / m4a / ogg / flac など各種音声ファイルを WAV に一括変換します。<br>
+    変換完了したファイルは自動でダウンロードされます。
+  </div>
+</div>
+
+<div class="layout">
+  <!-- 左: ドロップ + ファイルリスト -->
+  <div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="dz-icon">🎵</div>
+      <div class="dz-title">クリックまたはドラッグ＆ドロップ</div>
+      <div class="dz-sub">複数ファイルまとめて変換できます</div>
+      <div class="dz-formats">
+        <span class="fmt-tag">.mp3</span>
+        <span class="fmt-tag">.m4a</span>
+        <span class="fmt-tag">.ogg</span>
+        <span class="fmt-tag">.flac</span>
+        <span class="fmt-tag">.aac</span>
+        <span class="fmt-tag">.opus</span>
+        <span class="fmt-tag">.webm</span>
+        <span class="fmt-tag">.wma</span>
+        <span class="fmt-tag">.mp4</span>
+        <span class="fmt-tag">.wav</span>
+        <span class="fmt-tag">…</span>
+      </div>
+      <input type="file" id="file-input" multiple
+             accept=".mp3,.m4a,.ogg,.flac,.aac,.opus,.webm,.wma,.mp4,.mov,.wav">
+    </div>
+
+    <div class="file-list-wrap" id="file-list"></div>
+
+    <div class="progress-bar-wrap" id="progress-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- 右: 設定パネル -->
+  <div class="settings-card">
+    <h3>出力設定</h3>
+
+    <div class="setting-row">
+      <div class="setting-label">サンプルレート</div>
+      <div class="seg-btns" id="sr-btns">
+        <button class="seg-btn" onclick="setSR(16000)">16 kHz</button>
+        <button class="seg-btn active" onclick="setSR(44100)">44.1 kHz</button>
+        <button class="seg-btn" onclick="setSR(48000)">48 kHz</button>
+      </div>
+      <div class="hint">
+        <strong>16 kHz:</strong> Whisper・音声認識向き<br>
+        <strong>44.1 kHz:</strong> SBV2学習・一般用途（推奨）<br>
+        <strong>48 kHz:</strong> 動画・放送品質
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">チャンネル</div>
+      <div class="seg-btns" id="ch-btns">
+        <button class="seg-btn" onclick="setCH(1)">モノラル</button>
+        <button class="seg-btn active" onclick="setCH(2)">ステレオ</button>
+      </div>
+      <div class="hint">
+        SBV2学習ではモノラル・ステレオどちらでも可。<br>
+        スライス後に自動リサンプリングされます。
+      </div>
+    </div>
+
+    <div class="run-area">
+      <button class="btn-convert" id="convert-btn" disabled onclick="startConvert()">
+        ▶ 変換開始
+      </button>
+      <div class="result-hint" id="result-hint" style="display:none;">
+        変換完了したファイルは<br>自動でダウンロードされます
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedFiles  = [];   // File オブジェクトの配列
+let sampleRate = 44100;
+let channels   = 2;
+let isRunning  = false;
+
+// ── セグメントボタン ─────────────────────────────────────────────────────────
+function setSR(v) {
+  sampleRate = v;
+  document.querySelectorAll('#sr-btns .seg-btn').forEach((b, i) => {
+    b.classList.toggle('active', [16000,44100,48000][i] === v);
+  });
+}
+function setCH(v) {
+  channels = v;
+  document.querySelectorAll('#ch-btns .seg-btn').forEach((b, i) => {
+    b.classList.toggle('active', [1,2][i] === v);
+  });
+}
+
+// ── ファイル選択 ─────────────────────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', function() {
+  addFiles(Array.from(this.files));
+  this.value = '';
+});
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  addFiles(Array.from(e.dataTransfer.files));
+});
+
+function addFiles(files) {
+  for (const f of files) {
+    if (selectedFiles.some(x => x.name === f.name && x.size === f.size)) continue;
+    selectedFiles.push(f);
+  }
+  renderFileList();
+  updateBtn();
+}
+
+function removeFile(idx) {
+  selectedFiles.splice(idx, 1);
+  renderFileList();
+  updateBtn();
+}
+
+function updateBtn() {
+  const btn = document.getElementById('convert-btn');
+  btn.disabled = selectedFiles.length === 0 || isRunning;
+  if (selectedFiles.length > 0)
+    btn.textContent = `▶ ${selectedFiles.length} ファイルを変換`;
+  else
+    btn.textContent = '▶ 変換開始';
+}
+
+// ── ファイルリスト描画 ───────────────────────────────────────────────────────
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+function renderFileList() {
+  const wrap = document.getElementById('file-list');
+  wrap.innerHTML = '';
+  selectedFiles.forEach((f, i) => {
+    const ext = f.name.split('.').pop().toUpperCase();
+    const div = document.createElement('div');
+    div.className = 'file-item';
+    div.id = `fi-${i}`;
+    div.innerHTML = `
+      <span class="file-icon">🎵</span>
+      <div class="file-info">
+        <div class="file-name" title="${escHtml(f.name)}">${escHtml(f.name)}</div>
+        <div class="file-size">${ext} · ${fmtSize(f.size)}</div>
+        <div class="file-err" id="fe-${i}"></div>
+      </div>
+      <span class="status-badge st-waiting" id="fs-${i}">待機中</span>
+      <button class="btn-remove" onclick="removeFile(${i})" title="削除">✕</button>`;
+    wrap.appendChild(div);
+  });
+}
+
+function setFileStatus(i, state, msg) {
+  const item   = document.getElementById(`fi-${i}`);
+  const badge  = document.getElementById(`fs-${i}`);
+  const errDiv = document.getElementById(`fe-${i}`);
+  if (!item) return;
+  item.className = `file-item ${state}`;
+  const MAP = {
+    waiting: ['st-waiting', '待機中'],
+    running: ['st-running', '<span class="spinner">⏳</span> 変換中'],
+    done:    ['st-done',    '✓ 完了'],
+    error:   ['st-error',   '✗ エラー'],
+  };
+  const [cls, label] = MAP[state] || MAP.waiting;
+  badge.className = `status-badge ${cls}`;
+  badge.innerHTML = label;
+  if (errDiv) errDiv.textContent = msg || '';
+}
+
+// ── 変換実行 ─────────────────────────────────────────────────────────────────
+async function startConvert() {
+  if (isRunning || selectedFiles.length === 0) return;
+  isRunning = true;
+  updateBtn();
+  document.getElementById('result-hint').style.display = 'block';
+
+  const wrap = document.getElementById('progress-wrap');
+  const bar  = document.getElementById('progress-bar');
+  wrap.style.display = 'block';
+
+  let done = 0;
+  for (let i = 0; i < selectedFiles.length; i++) {
+    setFileStatus(i, 'running');
+    bar.style.width = `${Math.round(i / selectedFiles.length * 100)}%`;
+
+    try {
+      await convertOne(i, selectedFiles[i]);
+      setFileStatus(i, 'done');
+    } catch(e) {
+      setFileStatus(i, 'error', e.message);
+    }
+    done++;
+  }
+
+  bar.style.width = '100%';
+  setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 1500);
+
+  isRunning = false;
+  updateBtn();
+}
+
+async function convertOne(idx, file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('sample_rate', sampleRate);
+  fd.append('channels', channels);
+
+  const res = await fetch('/api/audio/convert', { method: 'POST', body: fd });
+
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try { detail = (await res.json()).detail || detail; } catch(_) {}
+    throw new Error(detail);
+  }
+
+  // ファイルを blob として受け取りダウンロード
+  const blob = await res.blob();
+  const stem = file.name.replace(/\.[^.]+$/, '');
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `${stem}.wav`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+{% endblock %}
