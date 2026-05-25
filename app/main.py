@@ -27,21 +27,13 @@ _yt_executor = ThreadPoolExecutor(max_workers=2)
 _YT_DOWNLOAD_DIR = Path("/tmp/yt_downloads")
 _YT_COOKIES_PATH = Path(settings.UPLOAD_DIR).parent / "yt_cookies.txt"
 
-# アプリバージョン: git の短縮ハッシュ + コミット日時
+# アプリバージョン: Dockerfile ビルド時に生成した /app/VERSION を読む
+# (runtime に git を呼ぶと safe.directory 制限で失敗するため)
 try:
-    _git_hash = subprocess.check_output(
-        ["git", "rev-parse", "--short", "HEAD"],
-        cwd=Path(__file__).parent.parent,
-        stderr=subprocess.DEVNULL,
-        timeout=3,
-    ).decode().strip()
-    _git_date = subprocess.check_output(
-        ["git", "log", "-1", "--format=%ci"],
-        cwd=Path(__file__).parent.parent,
-        stderr=subprocess.DEVNULL,
-        timeout=3,
-    ).decode().strip()[:10]   # "YYYY-MM-DD" だけ取得
-    APP_VERSION = f"{_git_hash} ({_git_date})"
+    _ver_lines = (Path(__file__).parent.parent / "VERSION").read_text().strip().splitlines()
+    _git_hash  = _ver_lines[0] if _ver_lines else "dev"
+    _git_date  = _ver_lines[1] if len(_ver_lines) > 1 else ""
+    APP_VERSION = f"{_git_hash} ({_git_date})" if _git_date else _git_hash
 except Exception:
     APP_VERSION = "dev"
 
