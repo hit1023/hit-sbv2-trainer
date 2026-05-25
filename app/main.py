@@ -27,6 +27,24 @@ _yt_executor = ThreadPoolExecutor(max_workers=2)
 _YT_DOWNLOAD_DIR = Path("/tmp/yt_downloads")
 _YT_COOKIES_PATH = Path(settings.UPLOAD_DIR).parent / "yt_cookies.txt"
 
+# アプリバージョン: git の短縮ハッシュ + コミット日時
+try:
+    _git_hash = subprocess.check_output(
+        ["git", "rev-parse", "--short", "HEAD"],
+        cwd=Path(__file__).parent.parent,
+        stderr=subprocess.DEVNULL,
+        timeout=3,
+    ).decode().strip()
+    _git_date = subprocess.check_output(
+        ["git", "log", "-1", "--format=%ci"],
+        cwd=Path(__file__).parent.parent,
+        stderr=subprocess.DEVNULL,
+        timeout=3,
+    ).decode().strip()[:10]   # "YYYY-MM-DD" だけ取得
+    APP_VERSION = f"{_git_hash} ({_git_date})"
+except Exception:
+    APP_VERSION = "dev"
+
 # DB初期化
 Base.metadata.create_all(bind=engine)
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
@@ -38,6 +56,7 @@ with engine.connect() as _conn:
         "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
         "ALTER TABLE jobs ADD COLUMN pretrained_model VARCHAR(512)",
         "ALTER TABLE jobs ADD COLUMN gender VARCHAR(10) DEFAULT 'female'",
+        "ALTER TABLE jobs ADD COLUMN retry_from_step INTEGER",
     ]:
         try:
             _conn.execute(text(_sql))
@@ -67,6 +86,7 @@ def _ts_iso(dt: _dt_mod.datetime | None) -> str:
     except Exception:
         return ""
 templates.env.filters["ts_iso"] = _ts_iso
+templates.env.globals["app_version"] = APP_VERSION
 
 
 # ── ジョブ一覧 ─────────────────────────────────────────────────────────────
@@ -246,6 +266,28 @@ def resume_job(job_id: int, db: Session = Depends(get_db)):
     if job is None:
         raise HTTPException(status_code=404)
     crud.resume_job(db, job)
+    return RedirectResponse(f"/jobs/{job_id}", status_code=303)
+
+
+# ── failed ジョブの再実行 ──────────────────────────────────────────────────────
+@app.post("/jobs/{job_id}/retry")
+def retry_job(
+    job_id: int,
+    from_step: int = 5,
+    db: Session = Depends(get_db),
+):
+    """failed ジョブを指定ステップから再実行する。
+    from_step=5 (default): 学習から再開（チェックポイントがあれば続きから）
+    from_step=4           : 前処理から再開
+    """
+    job = crud.get_job(db, job_id)
+    if job is None:
+        raise HTTPException(status_code=404)
+    if job.status != "failed":
+        raise HTTPException(status_code=400, detail=f"Job is not in failed state (status: {job.status})")
+    if from_step not in (4, 5):
+        raise HTTPException(status_code=400, detail="from_step must be 4 or 5")
+    crud.retry_job(db, job, from_step)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 

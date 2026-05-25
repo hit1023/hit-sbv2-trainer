@@ -29,6 +29,10 @@ class Job(Base):
     gender: Mapped[str] = mapped_column(String(10), default="female")
     # gender: "male" / "female" — マージ時のベースモデル選択とファイル名に使用
 
+    retry_from_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # retry_from_step: resuming 遷移時に Worker がどのステップから再開するかを指定
+    # 4=前処理から / 5=学習から（チェックポイントがあれば続きから）
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

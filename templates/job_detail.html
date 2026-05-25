@@ -300,6 +300,31 @@
 </div>
 {% endif %}
 
+<!-- ─── 再実行パネル（failed のときだけ表示） ─── -->
+{% if job.status == 'failed' %}
+<div style="background:rgba(251,146,60,0.05); border:1px solid rgba(251,146,60,0.2); border-radius:12px; padding:1.2rem 1.4rem; margin-bottom:1.5rem;">
+  <div style="font-size:0.9rem; font-weight:700; color:var(--warning); margin-bottom:0.6rem;">🔄 再実行</div>
+  <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.6;">
+    学習が中断した場合、<strong style="color:#ddd;">「学習から再開」</strong>を選ぶと既存チェックポイントから続きが再開されます。<br>
+    前処理データが破損している場合は<strong style="color:#ddd;">「前処理から再開」</strong>を選んでください。
+  </div>
+  <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+    <form method="post" action="/jobs/{{ job.id }}/retry?from_step=5" style="margin:0;">
+      <button type="submit" class="btn" style="background:var(--warning-bg); color:var(--warning); border:1px solid rgba(251,146,60,0.3);"
+              onclick="return confirm('学習ステップから再実行します。\nチェックポイントがあれば続きから再開されます。\nよろしいですか？')">
+        ⚡ 学習から再開
+      </button>
+    </form>
+    <form method="post" action="/jobs/{{ job.id }}/retry?from_step=4" style="margin:0;">
+      <button type="submit" class="btn btn-secondary"
+              onclick="return confirm('前処理（bert/style生成）から再実行します。\n学習済みチェックポイントは保持されます。\nよろしいですか？')">
+        🔄 前処理から再開
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <!-- ログ -->
 <div style="margin-bottom:0.5rem; color:#666; font-size:0.85rem;">ログ</div>
 <div class="log-box" id="log-box">{{ job.logs }}</div>

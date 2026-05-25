@@ -78,31 +78,41 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
 
         # ────────────────────────────────────────────────
         # ステップ 4〜6: 前処理・学習・評価
-        # (from_step=1 の full mode、または from_step=4 の resume)
+        # from_step=1: 全工程
+        # from_step=4: 前処理から再開（esd.list確認後、または明示的指定）
+        # from_step=5: 学習から再開（チェックポイントがあれば続きから）
         # ────────────────────────────────────────────────
         total_steps = 7 if (settings.MERGE_ENABLED and job.do_merge) else 6
-
-        if from_step == 4:
-            log("\n[再開] esd.list の確認が完了しました。前処理から再開します。\n")
-
-        # --- 4. 前処理 ---
-        crud.update_status(db, job, "preprocessing")
-        log(f"[step 4/{total_steps}] 前処理中 (epochs={job.epochs}, batch={job.batch_size})...\n")
-        # SBV2 は /app/pretrained_jp_extra を参照するためコピーを確保
-        pipeline.setup_pretrained_dir(log)
-        code = pipeline.preprocess(job.model_name, job.epochs, job.batch_size, log)
-        if code != 0:
-            raise RuntimeError(f"preprocess failed (exit {code})")
-
-        # --- 4.5. カスタムベースモデルのセットアップ（指定時のみ） ---
         hf_offline = False
-        if job.pretrained_model:
-            log(f"\n[pretrained] カスタムベースモデルをセットアップ中: {job.pretrained_model}\n")
-            code = pipeline.setup_custom_pretrained_g(job.model_name, job.pretrained_model, log)
+
+        if from_step <= 4:
+            if from_step == 4:
+                log("\n[再開] esd.list の確認が完了しました。前処理から再開します。\n")
+
+            # --- 4. 前処理 ---
+            crud.update_status(db, job, "preprocessing")
+            log(f"[step 4/{total_steps}] 前処理中 (epochs={job.epochs}, batch={job.batch_size})...\n")
+            # SBV2 は /app/pretrained_jp_extra を参照するためコピーを確保
+            pipeline.setup_pretrained_dir(log)
+            code = pipeline.preprocess(job.model_name, job.epochs, job.batch_size, log)
             if code != 0:
-                raise RuntimeError(f"setup_custom_pretrained_g failed (exit {code})")
-            log("[pretrained] セットアップ完了。HF_HUB_OFFLINE=1 で学習を開始します。\n\n")
-            hf_offline = True
+                raise RuntimeError(f"preprocess failed (exit {code})")
+
+            # --- 4.5. カスタムベースモデルのセットアップ（指定時のみ） ---
+            if job.pretrained_model:
+                log(f"\n[pretrained] カスタムベースモデルをセットアップ中: {job.pretrained_model}\n")
+                code = pipeline.setup_custom_pretrained_g(job.model_name, job.pretrained_model, log)
+                if code != 0:
+                    raise RuntimeError(f"setup_custom_pretrained_g failed (exit {code})")
+                log("[pretrained] セットアップ完了。HF_HUB_OFFLINE=1 で学習を開始します。\n\n")
+                hf_offline = True
+
+        elif from_step == 5:
+            # 前処理をスキップして学習から再開
+            # SBV2 の train_ms_jp_extra.py は既存チェックポイントを自動ロードする
+            hf_offline = bool(job.pretrained_model)
+            log(f"[再開] 学習ステップから再開します（from_step=5）。\n"
+                f"       既存チェックポイントがある場合は自動で続きから学習されます。\n\n")
 
         # --- 5. 学習 ---
         crud.update_status(db, job, "training")
@@ -168,7 +178,11 @@ def _worker_loop() -> None:
             )
             if candidates:
                 job = candidates[0]
-                from_step = 1 if job.status == "pending" else 4
+                if job.status == "pending":
+                    from_step = 1
+                else:
+                    # resuming: retry_from_step が設定されていればそれを使用、なければ 4
+                    from_step = job.retry_from_step or 4
                 _process_job(job.id, from_step=from_step)
         except Exception:
             pass

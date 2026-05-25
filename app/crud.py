@@ -88,6 +88,24 @@ def resume_job(db: Session, job: Job) -> Job:
     """waiting_edit → resuming に遷移（Workerが前処理から再開する）"""
     if job.status == "waiting_edit":
         job.status = "resuming"
+        job.retry_from_step = 4  # 前処理から再開
+        db.commit()
+        db.refresh(job)
+    return job
+
+
+def retry_job(db: Session, job: Job, from_step: int) -> Job:
+    """failed ジョブを resuming に遷移し、指定ステップから再実行する。
+    from_step=4: 前処理から再実行（bert/style生成 + 学習）
+    from_step=5: 学習から再実行（チェックポイントがあれば続きから）
+    """
+    if job.status == "failed":
+        job.status = "resuming"
+        job.retry_from_step = from_step
+        job.error = ""
+        job.completed_at = None
+        job.mos_score = None
+        job.logs = (job.logs or "") + f"\n\n{'─' * 60}\n[再実行] from_step={from_step} で再開します\n{'─' * 60}\n"
         db.commit()
         db.refresh(job)
     return job
