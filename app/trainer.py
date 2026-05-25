@@ -38,6 +38,9 @@ def exec_stream(cmd: list[str]) -> Generator[str, None, int]:
     """
     コンテナ内でコマンドを実行し、出力をストリーミングで yield する。
     最後に exit_code を return する。
+
+    404 Not Found は「コンテナが exec 実行中に再起動された」ことを意味する。
+    ストリーミング中の接続切断と exec_inspect の 404 を両方ハンドルする。
     """
     client = get_client()
     container = get_container(client)
@@ -52,11 +55,21 @@ def exec_stream(cmd: list[str]) -> Generator[str, None, int]:
     )
     output = client.api.exec_start(exec_id["Id"], stream=True)
 
-    for chunk in output:
-        yield chunk.decode(errors="replace")
+    try:
+        for chunk in output:
+            yield chunk.decode(errors="replace")
+    except Exception as e:
+        # ストリーミング中にコンテナが再起動されると接続が切れる
+        yield f"\n[exec_stream] ストリーミング中断: {e}\n"
+        return -1
 
-    inspect = client.api.exec_inspect(exec_id["Id"])
-    return inspect.get("ExitCode", -1)
+    try:
+        inspect = client.api.exec_inspect(exec_id["Id"])
+        return inspect.get("ExitCode", -1)
+    except docker.errors.NotFound:
+        # exec_id が無効 = コンテナがストリーミング後に再起動された
+        yield "\n[exec_stream] exec_inspect 404: コンテナが再起動された可能性があります\n"
+        return -1
 
 
 def read_esd_list(model_name: str) -> str:
