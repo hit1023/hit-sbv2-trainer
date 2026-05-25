@@ -20,14 +20,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# ビルド時に git ハッシュを VERSION ファイルへ書き込む
-# (runtime に git を呼ぶと safe.directory 制限で失敗するため、ビルド時に解決)
-RUN git config --global --add safe.directory /app && \
-    printf "%s\n%s\n" \
-      "$(git rev-parse --short HEAD 2>/dev/null || echo dev)" \
-      "$(git log -1 --format='%Y-%m-%d' 2>/dev/null || echo '')" \
-    > /app/VERSION
-
 RUN mkdir -p /app/data/uploads
 
 EXPOSE 8000

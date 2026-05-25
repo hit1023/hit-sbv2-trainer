@@ -27,15 +27,21 @@ _yt_executor = ThreadPoolExecutor(max_workers=2)
 _YT_DOWNLOAD_DIR = Path("/tmp/yt_downloads")
 _YT_COOKIES_PATH = Path(settings.UPLOAD_DIR).parent / "yt_cookies.txt"
 
-# アプリバージョン: Dockerfile ビルド時に生成した /app/VERSION を読む
-# (runtime に git を呼ぶと safe.directory 制限で失敗するため)
-try:
-    _ver_lines = (Path(__file__).parent.parent / "VERSION").read_text().strip().splitlines()
-    _git_hash  = _ver_lines[0] if _ver_lines else "dev"
-    _git_date  = _ver_lines[1] if len(_ver_lines) > 1 else ""
-    APP_VERSION = f"{_git_hash} ({_git_date})" if _git_date else _git_hash
-except Exception:
-    APP_VERSION = "dev"
+# アプリバージョン: .git/HEAD → ref → hash を Python で直接読む
+# (git コマンド不要・safe.directory 制限なし・Dockerfile 変更不要)
+def _read_git_hash() -> str:
+    try:
+        git_dir = Path(__file__).parent.parent / ".git"
+        head = (git_dir / "HEAD").read_text().strip()
+        if head.startswith("ref: "):
+            commit = (git_dir / head[5:]).read_text().strip()
+        else:
+            commit = head          # detached HEAD
+        return commit[:7]
+    except Exception:
+        return "dev"
+
+APP_VERSION = _read_git_hash()
 
 # DB初期化
 Base.metadata.create_all(bind=engine)
