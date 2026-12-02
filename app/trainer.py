@@ -12,7 +12,11 @@ from app.config import settings
 
 
 def get_client() -> docker.DockerClient:
-    return docker.DockerClient(base_url=settings.DOCKER_HOST)
+    # ssh://user@host の場合は ssh バイナリ経由で接続（TCP 2375 を開けずに済む）
+    return docker.DockerClient(
+        base_url=settings.DOCKER_HOST,
+        use_ssh_client=settings.DOCKER_HOST.startswith("ssh://"),
+    )
 
 
 def get_container(client: docker.DockerClient):
