@@ -4,7 +4,7 @@ uvicorn[standard]==0.32.1
 sqlalchemy==2.0.36
 jinja2==3.1.4
 python-multipart==0.0.12
-docker==7.1.0
+docker[ssh]==7.1.0
 httpx==0.28.0
 aiofiles==24.1.0
 # yt-dlp は Dockerfile で GitHub バイナリから直接インストール
