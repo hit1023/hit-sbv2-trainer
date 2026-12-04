@@ -14,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import crud, pipeline, worker, trainer
+from app import crud, pipeline, worker, trainer, ui_settings
 from app.config import settings
 from app.database import Base, engine, get_db
 
@@ -85,6 +85,7 @@ def _ts_iso(dt: _dt_mod.datetime | None) -> str:
         return ""
 templates.env.filters["ts_iso"] = _ts_iso
 templates.env.globals["app_version"] = APP_VERSION
+templates.env.globals["ui_settings"] = ui_settings.load
 
 
 # ── ジョブ一覧 ─────────────────────────────────────────────────────────────
@@ -682,6 +683,25 @@ def restart_sbv2():
 
 
 # ── ヘルスチェック ────────────────────────────────────────────────────────
+@app.get("/settings", response_class=HTMLResponse)
+async def settings_page(request: Request, saved: bool = False):
+    return templates.TemplateResponse("settings.html", {
+        "request": request, "values": ui_settings.load(), "saved": saved, "error": None,
+    })
+
+
+@app.post("/settings", response_class=HTMLResponse)
+async def settings_save(request: Request, editor_url: str = Form(""), app_url: str = Form("")):
+    values = {"editor_url": editor_url, "app_url": app_url}
+    try:
+        ui_settings.save(values)
+    except ValueError as e:
+        return templates.TemplateResponse("settings.html", {
+            "request": request, "values": values, "saved": False, "error": str(e),
+        }, status_code=400)
+    return RedirectResponse("/settings?saved=true", status_code=303)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "docker": trainer.ping()}

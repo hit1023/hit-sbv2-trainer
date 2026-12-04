@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Settings - SBV2 Trainer{% endblock %}
+
+{% block head %}
+<style>
+  .settings-wrap { max-width: 620px; margin: 0 auto; }
+  .settings-wrap .form-card { background: var(--card); border: 1px solid var(--border); padding: 2rem; }
+  .form-title { font-size: 1.1rem; margin-bottom: 1.4rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .field { margin-bottom: 1.2rem; }
+  .field > label { display: block; margin-bottom: 0.45rem; }
+  .field input { width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 0.65rem 0.9rem; font-size: 0.9rem; }
+  .hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem; }
+  .notice { border: 1px solid; border-radius: 10px; padding: 0.7rem 1rem; margin-bottom: 1.2rem; font-size: 0.85rem; }
+  .notice.ok { color: var(--success); background: var(--success-bg); }
+  .notice.ng { color: var(--danger); background: var(--danger-bg); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-wrap">
+  <div class="form-card">
+    <div class="form-title">Settings</div>
+    {% if error %}<div class="notice ng">{{ error }}</div>{% endif %}
+    {% if saved %}<div class="notice ok">Saved</div>{% endif %}
+    <form method="post" action="/settings">
+      <div class="field">
+        <label for="editor_url">Editor URL</label>
+        <input type="url" id="editor_url" name="editor_url" value="{{ values.editor_url }}" placeholder="http://host:port">
+        <div class="hint">Opened by the "Editor" button in the header. Leave empty to hide the button.</div>
+      </div>
+      <div class="field">
+        <label for="app_url">App URL</label>
+        <input type="url" id="app_url" name="app_url" value="{{ values.app_url }}" placeholder="http://host:port">
+        <div class="hint">Opened by the "App" button in the header. Leave empty to hide the button.</div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -51,6 +51,8 @@
     html[data-page="youtube"]       { --accent:#ff6b57; --accent2:#ffa63d; --accent-rgb:255,107,87;  --accent2-rgb:255,166,61; }
     html[data-page="convert"]       { --accent:#d0c4b0; --accent2:#a89a86; --accent-rgb:208,196,176; --accent2-rgb:168,154,134; }
 
+    html[data-page="settings"]      { --accent:#d0c4b0; --accent2:#8c8173; --accent-rgb:208,196,176; --accent2-rgb:140,129,115; }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { color-scheme: dark; }
     body {
@@ -227,8 +229,9 @@
         </div>
       </div>
       <div class="head-actions">
-        <a class="pill" href="https://sbv2.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">Editor</a>
-        <a class="pill" href="https://sbv2-app.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">App</a>
+        {% set links = ui_settings() %}
+        {% if links.editor_url %}<a class="pill" href="{{ links.editor_url }}" target="_blank" rel="noopener">Editor</a>{% endif %}
+        {% if links.app_url %}<a class="pill" href="{{ links.app_url }}" target="_blank" rel="noopener">App</a>{% endif %}
         <a class="pill" href="/health" target="_blank">Health</a>
         <button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="Restart the SBV2 server and reload the model list">Restart SBV2</button>
       </div>
@@ -241,6 +244,7 @@
       <a href="/audio-convert" class="nav-link" data-nav="audio-convert">TO WAV</a>
       <a href="/youtube" class="nav-link" data-nav="youtube">YOUTUBE</a>
       <a href="/convert" class="nav-link" data-nav="convert">AIVM</a>
+      <a href="/settings" class="nav-link" data-nav="settings" style="margin-left:auto">SETTINGS</a>
     </nav>
   </header>
   <div class="container">
