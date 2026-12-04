@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Models - SBV2 Trainer{% endblock %}
+{% block title %}{% if ja %}モデル管理 - SBV2 Trainer{% else %}Models - SBV2 Trainer{% endif %}{% endblock %}
 
 {% block head %}
 <style>
@@ -172,29 +172,29 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="page-title">Models</div>
-    <div class="page-desc">Tick the boxes to delete several at once</div>
+    {% if ja %}<div class="page-title">モデル管理</div>{% else %}<div class="page-title">Models</div>{% endif %}
+    {% if ja %}<div class="page-desc">チェックボックスで選択 → まとめて削除できます</div>{% else %}<div class="page-desc">Tick the boxes to delete several at once</div>{% endif %}
   </div>
-  <button class="btn btn-secondary" onclick="loadModels()">Refresh</button>
+  {% if ja %}<button class="btn btn-secondary" onclick="loadModels()">更新</button>{% else %}<button class="btn btn-secondary" onclick="loadModels()">Refresh</button>{% endif %}
 </div>
 
 <div class="error-banner" id="error-banner"></div>
 
 <div class="stats-bar" id="stats-bar" style="display:none;">
-  <div class="stat-chip">Models: <strong id="stat-count">—</strong></div>
-  <div class="stat-chip">Total size: <strong id="stat-size">—</strong></div>
-  <div class="stat-chip">Folders: <strong id="stat-dirs">—</strong></div>
+  {% if ja %}<div class="stat-chip">モデル数: <strong id="stat-count">—</strong></div>{% else %}<div class="stat-chip">Models: <strong id="stat-count">—</strong></div>{% endif %}
+  {% if ja %}<div class="stat-chip">合計サイズ: <strong id="stat-size">—</strong></div>{% else %}<div class="stat-chip">Total size: <strong id="stat-size">—</strong></div>{% endif %}
+  {% if ja %}<div class="stat-chip">フォルダ数: <strong id="stat-dirs">—</strong></div>{% else %}<div class="stat-chip">Folders: <strong id="stat-dirs">—</strong></div>{% endif %}
 </div>
 
 <div id="model-list">
-  <div class="loading-row">Loading models...</div>
+  {% if ja %}<div class="loading-row">モデル一覧を読み込み中...</div>{% else %}<div class="loading-row">Loading models...</div>{% endif %}
 </div>
 
 <!-- フローティング アクションバー -->
 <div class="action-bar" id="action-bar">
-  <span class="action-count"><strong id="action-count-num">0</strong> selected</span>
-  <button class="btn-clear-sel" onclick="clearSelection()">Clear</button>
-  <button class="btn-bulk-del" id="bulk-del-btn" onclick="deleteSelected()">Delete</button>
+  {% if ja %}<span class="action-count"><strong id="action-count-num">0</strong> 件選択中</span>{% else %}<span class="action-count"><strong id="action-count-num">0</strong> selected</span>{% endif %}
+  {% if ja %}<button class="btn-clear-sel" onclick="clearSelection()">選択解除</button>{% else %}<button class="btn-clear-sel" onclick="clearSelection()">Clear</button>{% endif %}
+  {% if ja %}<button class="btn-bulk-del" id="bulk-del-btn" onclick="deleteSelected()">削除</button>{% else %}<button class="btn-bulk-del" id="bulk-del-btn" onclick="deleteSelected()">Delete</button>{% endif %}
 </div>
 
 <script>
@@ -262,10 +262,10 @@ function updateActionBar() {
 async function deleteSelected() {
   if (selected.size === 0) return;
   const n = selected.size;
-  if (!confirm(`Delete ${n} selected file(s)?\n\nThis cannot be undone.`)) return;
+  {% if ja %}if (!confirm(`選択した ${n} ファイルを削除しますか？\n\nこの操作は取り消せません。`)) return;{% else %}if (!confirm(`Delete ${n} selected file(s)?\n\nThis cannot be undone.`)) return;{% endif %}
 
   const btn = document.getElementById('bulk-del-btn');
-  btn.disabled = true; btn.textContent = 'Deleting...';
+  {% if ja %}btn.disabled = true; btn.textContent = '削除中...';{% else %}btn.disabled = true; btn.textContent = 'Deleting...';{% endif %}
 
   try {
     const res = await fetch('/api/models/bulk-delete', {
@@ -278,16 +278,16 @@ async function deleteSelected() {
     updateActionBar();
     loadModels();
   } catch(e) {
-    alert('Delete failed: ' + e.message);
+    {% if ja %}alert('削除に失敗しました: ' + e.message);{% else %}alert('Delete failed: ' + e.message);{% endif %}
   } finally {
-    btn.disabled = false; btn.textContent = 'Delete';
+    {% if ja %}btn.disabled = false; btn.textContent = '削除';{% else %}btn.disabled = false; btn.textContent = 'Delete';{% endif %}
   }
 }
 
 // ── モデル一覧ロード ─────────────────────────────────────────────────────────
 async function loadModels() {
   document.getElementById('model-list').innerHTML =
-    '<div class="loading-row">Loading models...</div>';
+    {% if ja %}'<div class="loading-row">モデル一覧を読み込み中...</div>';{% else %}'<div class="loading-row">Loading models...</div>';{% endif %}
   document.getElementById('stats-bar').style.display = 'none';
   document.getElementById('error-banner').style.display = 'none';
   selected.clear(); updateActionBar();
@@ -301,7 +301,7 @@ async function loadModels() {
     document.getElementById('error-banner').style.display = 'block';
     document.getElementById('error-banner').textContent = e.message;
     document.getElementById('model-list').innerHTML =
-      '<div class="empty-state"><p>Check the connection to the Docker server</p></div>';
+      {% if ja %}'<div class="empty-state"><p>Docker サーバーへの接続を確認してください</p></div>';{% else %}'<div class="empty-state"><p>Check the connection to the Docker server</p></div>';{% endif %}
   }
 }
 
@@ -316,7 +316,7 @@ function fmtSize(b) {
 function renderModels(models) {
   const container = document.getElementById('model-list');
   if (models.length === 0) {
-    container.innerHTML = `<div class="empty-state"><p>No model files found in model_assets/</p></div>`;
+    {% if ja %}container.innerHTML = `<div class="empty-state"><p>model_assets/ にモデルファイルが見つかりません</p></div>`;{% else %}container.innerHTML = `<div class="empty-state"><p>No model files found in model_assets/</p></div>`;{% endif %}
     return;
   }
 
@@ -347,7 +347,7 @@ function renderModels(models) {
     // フォルダ全体チェックボックス
     const dirCbWrap = document.createElement('label');
     dirCbWrap.className = 'cb-wrap';
-    dirCbWrap.title = 'Select everything in this folder';
+    {% if ja %}dirCbWrap.title = 'フォルダ内を全選択';{% else %}dirCbWrap.title = 'Select everything in this folder';{% endif %}
     dirCbWrap.innerHTML = `<input type="checkbox" class="dir-cb"><span class="cb-box"></span>`;
     dirCbWrap.addEventListener('click', e => e.stopPropagation());
     const dirCbInput = dirCbWrap.querySelector('input');
@@ -367,10 +367,10 @@ function renderModels(models) {
     meta.className = 'dir-meta';
     meta.innerHTML = `
       <span>${fmtSize(dirSize)}</span>
-      <span class="dir-count">${files.length} files</span>
+      {% if ja %}<span class="dir-count">${files.length} ファイル</span>{% else %}<span class="dir-count">${files.length} files</span>{% endif %}
       <a class="btn-dl" href="/api/models/download?dir=${encodeURIComponent(dir)}"
          download="${escHtml(dir)}.zip"
-         title="Download the whole folder as ZIP">ZIP</a>
+         {% if ja %}title="フォルダ全体をZIPでダウンロード">ZIP</a>{% else %}title="Download the whole folder as ZIP">ZIP</a>{% endif %}
       <span class="dir-chevron"></span>`;
     meta.querySelector('.btn-dl').addEventListener('click', e => e.stopPropagation());
 

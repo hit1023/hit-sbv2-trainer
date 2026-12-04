@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from app.config import settings
+from app.i18n import tr
 
 KEYS = ("editor_url", "app_url")
 
@@ -28,7 +29,7 @@ def validate(url: str) -> str:
         return ""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError(f"Not a valid http(s) URL: {url}")
+        raise ValueError(tr(f"Not a valid http(s) URL: {url}", f"http(s) の URL ではありません: {url}"))
     return url
 
 

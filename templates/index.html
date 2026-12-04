@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Jobs - SBV2 Trainer{% endblock %}
+{% block title %}{% if ja %}ジョブ一覧 - SBV2 Trainer{% else %}Jobs - SBV2 Trainer{% endif %}{% endblock %}
 
 {% block head %}
 <style>
@@ -72,13 +72,13 @@
 
 {% block content %}
 <div class="page-header">
-  <h2 class="page-title">Jobs</h2>
+  {% if ja %}<h2 class="page-title">ジョブ一覧</h2>{% else %}<h2 class="page-title">Jobs</h2>{% endif %}
   <div style="display:flex; gap:0.75rem; align-items:center;">
     <span class="docker-pill {{ 'ok' if docker_ok else 'err' }}">
       <span class="dot"></span>
-      {{ 'GPU server online' if docker_ok else 'GPU server offline' }}
+      {% if ja %}{{ 'GPU server 接続中' if docker_ok else 'GPU server 未接続' }}{% else %}{{ 'GPU server online' if docker_ok else 'GPU server offline' }}{% endif %}
     </span>
-    <a href="/jobs/new" class="btn btn-primary">New job</a>
+    {% if ja %}<a href="/jobs/new" class="btn btn-primary">新規ジョブ</a>{% else %}<a href="/jobs/new" class="btn btn-primary">New job</a>{% endif %}
   </div>
 </div>
 
@@ -88,12 +88,12 @@
     <thead>
       <tr>
         <th>#</th>
-        <th>Model</th>
-        <th>Status</th>
+        {% if ja %}<th>モデル名</th>{% else %}<th>Model</th>{% endif %}
+        {% if ja %}<th>ステータス</th>{% else %}<th>Status</th>{% endif %}
         <th>WAV</th>
         <th>MOS</th>
-        <th>Created</th>
-        <th>Finished</th>
+        {% if ja %}<th>作成</th>{% else %}<th>Created</th>{% endif %}
+        {% if ja %}<th>完了</th>{% else %}<th>Finished</th>{% endif %}
         <th></th>
       </tr>
     </thead>
@@ -116,9 +116,9 @@
         <td>
           {% if job.status in ('completed', 'failed', 'cancelled') %}
           <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;"
-                onsubmit="return confirm('Delete Job #{{ job.id }}?')">
+                {% if ja %}onsubmit="return confirm('Job #{{ job.id }} を削除しますか？')">{% else %}onsubmit="return confirm('Delete Job #{{ job.id }}?')">{% endif %}
             <button type="submit" class="btn btn-danger" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
-              Delete
+              {% if ja %}削除{% else %}Delete{% endif %}
             </button>
           </form>
           {% endif %}
@@ -130,8 +130,8 @@
 </div>
 {% else %}
 <div class="empty">
-  <p>No jobs yet.</p>
-  <a href="/jobs/new" class="btn btn-primary">Create the first job</a>
+  {% if ja %}<p>まだジョブがありません。</p>{% else %}<p>No jobs yet.</p>{% endif %}
+  {% if ja %}<a href="/jobs/new" class="btn btn-primary">最初のジョブを作成</a>{% else %}<a href="/jobs/new" class="btn btn-primary">Create the first job</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

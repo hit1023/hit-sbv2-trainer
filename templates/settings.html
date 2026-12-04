@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Settings - SBV2 Trainer{% endblock %}
+{% block title %}{% if ja %}設定{% else %}Settings{% endif %} - SBV2 Trainer{% endblock %}
 
 {% block head %}
 <style>
@@ -19,21 +19,21 @@
 {% block content %}
 <div class="settings-wrap">
   <div class="form-card">
-    <div class="form-title">Settings</div>
+    <div class="form-title">{% if ja %}設定{% else %}Settings{% endif %}</div>
     {% if error %}<div class="notice ng">{{ error }}</div>{% endif %}
-    {% if saved %}<div class="notice ok">Saved</div>{% endif %}
+    {% if saved %}<div class="notice ok">{% if ja %}保存しました{% else %}Saved{% endif %}</div>{% endif %}
     <form method="post" action="/settings">
       <div class="field">
         <label for="editor_url">Editor URL</label>
         <input type="url" id="editor_url" name="editor_url" value="{{ values.editor_url }}" placeholder="http://host:port">
-        <div class="hint">Opened by the "Editor" button in the header. Leave empty to hide the button.</div>
+        <div class="hint">{% if ja %}ヘッダーの「Editor」ボタンで開きます。空欄にするとボタンを隠します。{% else %}Opened by the "Editor" button in the header. Leave empty to hide the button.{% endif %}</div>
       </div>
       <div class="field">
         <label for="app_url">App URL</label>
         <input type="url" id="app_url" name="app_url" value="{{ values.app_url }}" placeholder="http://host:port">
-        <div class="hint">Opened by the "App" button in the header. Leave empty to hide the button.</div>
+        <div class="hint">{% if ja %}ヘッダーの「App」ボタンで開きます。空欄にするとボタンを隠します。{% else %}Opened by the "App" button in the header. Leave empty to hide the button.{% endif %}</div>
       </div>
-      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="submit" class="btn btn-primary">{% if ja %}保存{% else %}Save{% endif %}</button>
     </form>
   </div>
 </div>

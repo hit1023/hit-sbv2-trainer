@@ -168,9 +168,9 @@
       {{ job.model_name }}
       <small>Job #{{ job.id }} &nbsp;·&nbsp;
         {% if job.mode == 'review' %}
-          <span style="color:var(--warning); font-size:0.8rem;">Review mode</span>
+          {% if ja %}<span style="color:var(--warning); font-size:0.8rem;">確認編集モード</span>{% else %}<span style="color:var(--warning); font-size:0.8rem;">Review mode</span>{% endif %}
         {% else %}
-          <span style="color:var(--success); font-size:0.8rem;">End-to-end mode</span>
+          {% if ja %}<span style="color:var(--success); font-size:0.8rem;">一気通貫モード</span>{% else %}<span style="color:var(--success); font-size:0.8rem;">End-to-end mode</span>{% endif %}
         {% endif %}
       </small>
     </div>
@@ -179,19 +179,19 @@
     <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
     {% if job.status in ('pending', 'waiting_edit') %}
     <form method="post" action="/jobs/{{ job.id }}/cancel" style="margin:0;">
-      <button type="submit" class="btn btn-danger" onclick="return confirm('Cancel this job?')">
-        Cancel
+      {% if ja %}<button type="submit" class="btn btn-danger" onclick="return confirm('キャンセルしますか？')">{% else %}<button type="submit" class="btn btn-danger" onclick="return confirm('Cancel this job?')">{% endif %}
+        {% if ja %}キャンセル{% else %}Cancel{% endif %}
       </button>
     </form>
     {% endif %}
     {% if job.status in ('completed', 'failed', 'cancelled') %}
     <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;">
-      <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this job?')">
-        Delete
+      {% if ja %}<button type="submit" class="btn btn-danger" onclick="return confirm('このジョブを削除しますか？')">{% else %}<button type="submit" class="btn btn-danger" onclick="return confirm('Delete this job?')">{% endif %}
+        {% if ja %}削除{% else %}Delete{% endif %}
       </button>
     </form>
     {% endif %}
-    <a href="/" class="btn btn-secondary">All jobs</a>
+    {% if ja %}<a href="/" class="btn btn-secondary">一覧へ</a>{% else %}<a href="/" class="btn btn-secondary">All jobs</a>{% endif %}
   </div>
 </div>
 
@@ -215,39 +215,39 @@
 <!-- メタ情報 -->
 <div class="meta-grid">
   <div class="meta-item">
-    <div class="label">WAV files</div>
+    {% if ja %}<div class="label">WAVファイル数</div>{% else %}<div class="label">WAV files</div>{% endif %}
     <div class="value">{{ job.wav_count }}</div>
   </div>
   <div class="meta-item">
-    <div class="label">Epochs</div>
+    {% if ja %}<div class="label">エポック数</div>{% else %}<div class="label">Epochs</div>{% endif %}
     <div class="value">{{ job.epochs }}</div>
   </div>
   <div class="meta-item">
-    <div class="label">Batch size</div>
+    {% if ja %}<div class="label">バッチサイズ</div>{% else %}<div class="label">Batch size</div>{% endif %}
     <div class="value">{{ job.batch_size }}</div>
   </div>
   <div class="meta-item">
-    <div class="label">MOS score</div>
+    {% if ja %}<div class="label">MOS スコア</div>{% else %}<div class="label">MOS score</div>{% endif %}
     <div class="value">{{ '%.3f' % job.mos_score if job.mos_score else '-' }}</div>
   </div>
   <div class="meta-item">
-    <div class="label">Gender</div>
-    <div class="value">{% if job.gender == 'male' %}Male{% else %}Female{% endif %}</div>
+    {% if ja %}<div class="label">性別</div>{% else %}<div class="label">Gender</div>{% endif %}
+    {% if ja %}<div class="value">{% if job.gender == 'male' %}男性{% else %}女性{% endif %}</div>{% else %}<div class="value">{% if job.gender == 'male' %}Male{% else %}Female{% endif %}</div>{% endif %}
   </div>
   <div class="meta-item" style="grid-column: 1 / -1;">
-    <div class="label">Base model</div>
+    {% if ja %}<div class="label">ベースモデル</div>{% else %}<div class="label">Base model</div>{% endif %}
     <div class="value" style="font-size:0.82rem; color:{% if job.pretrained_model %}var(--teal){% else %}var(--text-muted){% endif %};">
-      {% if job.pretrained_model %}{{ job.pretrained_model }}{% else %}pretrained_jp_extra (default){% endif %}
+      {% if ja %}{% if job.pretrained_model %}{{ job.pretrained_model }}{% else %}pretrained_jp_extra（標準）{% endif %}{% else %}{% if job.pretrained_model %}{{ job.pretrained_model }}{% else %}pretrained_jp_extra (default){% endif %}{% endif %}
     </div>
   </div>
   <div class="meta-item">
-    <div class="label">Created</div>
+    {% if ja %}<div class="label">作成</div>{% else %}<div class="label">Created</div>{% endif %}
     <div class="value" style="font-size:0.85rem;">
       <time class="ts-local" data-ts="{{ job.created_at | ts_iso }}">{{ job.created_at.strftime('%m/%d %H:%M') }}</time>
     </div>
   </div>
   <div class="meta-item">
-    <div class="label">Finished</div>
+    {% if ja %}<div class="label">完了</div>{% else %}<div class="label">Finished</div>{% endif %}
     <div class="value" style="font-size:0.85rem;">
       {% if job.completed_at %}
         <time class="ts-local" data-ts="{{ job.completed_at | ts_iso }}">{{ job.completed_at.strftime('%m/%d %H:%M') }}</time>
@@ -264,14 +264,14 @@
 <!-- ─── esd.list エディタ（waiting_edit のときだけ表示） ─── -->
 {% if job.status == 'waiting_edit' %}
 <div class="esd-panel" id="esd-panel">
-  <h3>Review esd.list</h3>
+  {% if ja %}<h3>esd.list を確認・編集</h3>{% else %}<h3>Review esd.list</h3>{% endif %}
   <div class="esd-desc">
-    These are the Whisper transcripts. Check and fix the <strong style="color:var(--text);">text column</strong>.<br>
-    Then press "Save and resume" to run preprocessing and training.
+    {% if ja %}Whisper が生成した文字起こし結果です。<strong style="color:var(--text);">テキスト列</strong> を確認・修正してください。<br>{% else %}These are the Whisper transcripts. Check and fix the <strong style="color:var(--text);">text column</strong>.<br>{% endif %}
+    {% if ja %}修正後は「保存して学習を再開」ボタンを押すと前処理→学習が始まります。{% else %}Then press "Save and resume" to run preprocessing and training.{% endif %}
   </div>
 
   <div id="esd-loading" style="color:var(--text-muted); font-size:0.9rem; padding:0.5rem 0;">
-    Loading esd.list...
+    {% if ja %}esd.list を読み込み中...{% else %}Loading esd.list...{% endif %}
   </div>
 
   <div id="esd-table-wrap" style="display:none;">
@@ -279,9 +279,9 @@
       <thead>
         <tr>
           <th style="width:2.5rem;">#</th>
-          <th style="width:32%;">File</th>
-          <th>Text (editable)</th>
-          <th style="width:14%;">Speaker / Lang</th>
+          {% if ja %}<th style="width:32%;">ファイル</th>{% else %}<th style="width:32%;">File</th>{% endif %}
+          {% if ja %}<th>テキスト（編集可）</th>{% else %}<th>Text (editable)</th>{% endif %}
+          {% if ja %}<th style="width:14%;">スピーカー / 言語</th>{% else %}<th style="width:14%;">Speaker / Lang</th>{% endif %}
         </tr>
       </thead>
       <tbody id="esd-tbody"></tbody>
@@ -289,13 +289,13 @@
   </div>
 
   <div class="esd-actions">
-    <button class="btn btn-secondary" onclick="saveEsd(false)">Save only</button>
+    {% if ja %}<button class="btn btn-secondary" onclick="saveEsd(false)">保存のみ</button>{% else %}<button class="btn btn-secondary" onclick="saveEsd(false)">Save only</button>{% endif %}
     <form method="post" action="/jobs/{{ job.id }}/resume" style="margin:0;" id="resume-form">
       <button type="button" class="btn btn-resume" onclick="saveEsd(true)">
-        Save and resume
+        {% if ja %}保存して学習を再開{% else %}Save and resume{% endif %}
       </button>
     </form>
-    <span class="esd-save-msg" id="save-msg">Saved</span>
+    {% if ja %}<span class="esd-save-msg" id="save-msg">保存しました</span>{% else %}<span class="esd-save-msg" id="save-msg">Saved</span>{% endif %}
   </div>
 </div>
 {% endif %}
@@ -303,22 +303,22 @@
 <!-- ─── 再実行パネル（failed のときだけ表示） ─── -->
 {% if job.status == 'failed' %}
 <div style="background:rgba(255,178,63,0.05); border:1px solid rgba(255,178,63,0.2); border-radius:12px; padding:1.2rem 1.4rem; margin-bottom:1.5rem;">
-  <div style="font-size:0.9rem; font-weight:700; color:var(--warning); margin-bottom:0.6rem;">Retry</div>
+  {% if ja %}<div style="font-size:0.9rem; font-weight:700; color:var(--warning); margin-bottom:0.6rem;">再実行</div>{% else %}<div style="font-size:0.9rem; font-weight:700; color:var(--warning); margin-bottom:0.6rem;">Retry</div>{% endif %}
   <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.6;">
-    If training was interrupted, <strong style="color:var(--text);">"Resume training"</strong> continues from the existing checkpoint.<br>
-    If the preprocessed data is broken, choose <strong style="color:var(--text);">"Resume preprocessing"</strong>.
+    {% if ja %}学習が中断した場合、<strong style="color:var(--text);">「学習から再開」</strong>を選ぶと既存チェックポイントから続きが再開されます。<br>{% else %}If training was interrupted, <strong style="color:var(--text);">"Resume training"</strong> continues from the existing checkpoint.<br>{% endif %}
+    {% if ja %}前処理データが破損している場合は<strong style="color:var(--text);">「前処理から再開」</strong>を選んでください。{% else %}If the preprocessed data is broken, choose <strong style="color:var(--text);">"Resume preprocessing"</strong>.{% endif %}
   </div>
   <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
     <form method="post" action="/jobs/{{ job.id }}/retry?from_step=5" style="margin:0;">
       <button type="submit" class="btn" style="background:var(--warning-bg); color:var(--warning); border:1px solid rgba(255,178,63,0.3);"
-              onclick="return confirm('Rerun from the training step?\nIt resumes from a checkpoint if one exists.')">
-        Resume training
+              {% if ja %}onclick="return confirm('学習ステップから再実行します。\nチェックポイントがあれば続きから再開されます。\nよろしいですか？')">{% else %}onclick="return confirm('Rerun from the training step?\nIt resumes from a checkpoint if one exists.')">{% endif %}
+        {% if ja %}学習から再開{% else %}Resume training{% endif %}
       </button>
     </form>
     <form method="post" action="/jobs/{{ job.id }}/retry?from_step=4" style="margin:0;">
       <button type="submit" class="btn btn-secondary"
-              onclick="return confirm('Rerun from preprocessing (bert/style generation)?\nTrained checkpoints are kept.')">
-        Resume preprocessing
+              {% if ja %}onclick="return confirm('前処理（bert/style生成）から再実行します。\n学習済みチェックポイントは保持されます。\nよろしいですか？')">{% else %}onclick="return confirm('Rerun from preprocessing (bert/style generation)?\nTrained checkpoints are kept.')">{% endif %}
+        {% if ja %}前処理から再開{% else %}Resume preprocessing{% endif %}
       </button>
     </form>
   </div>
@@ -326,7 +326,7 @@
 {% endif %}
 
 <!-- ログ -->
-<div class="section-label" style="margin-bottom:0.5rem;">Log</div>
+<div class="section-label" style="margin-bottom:0.5rem;">{% if ja %}ログ{% else %}Log{% endif %}</div>
 <div class="log-box" id="log-box">{{ job.logs }}</div>
 
 <script>
@@ -384,7 +384,7 @@
       document.getElementById('esd-table-wrap').style.display = 'block';
     } catch(e) {
       document.getElementById('esd-loading').textContent =
-        'Failed to load esd.list: ' + e;
+        {% if ja %}'esd.list の読み込みに失敗しました: ' + e;{% else %}'Failed to load esd.list: ' + e;{% endif %}
     }
   }
 
@@ -448,7 +448,7 @@
         document.getElementById('resume-form').submit();
       }
     } catch(e) {
-      alert('Save failed: ' + e);
+      {% if ja %}alert('保存に失敗しました: ' + e);{% else %}alert('Save failed: ' + e);{% endif %}
     }
   }
 

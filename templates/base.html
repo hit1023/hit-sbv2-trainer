@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{ 'ja' if ja else 'en' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}SBV2 Trainer{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=JetBrains+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap" rel="stylesheet">
   <script>
     // ページごとにアクセント色を変える（Aivis Studio と同じ考え方）
     document.documentElement.dataset.page =
@@ -41,8 +41,8 @@
       --info: #6cc8e6;     --info-bg: rgba(108,200,230,0.10);
       --purple: #d0a8ff;   --purple-bg: rgba(208,168,255,0.10);
       --teal: var(--accent); --teal-bg: rgba(var(--accent-rgb),0.10);
-      --mono: 'JetBrains Mono', ui-monospace, monospace;
-      --display: 'Syne', 'Noto Sans JP', sans-serif;
+      --mono: 'JetBrains Mono', 'Zen Kaku Gothic New', ui-monospace, monospace;
+      --display: 'Syne', 'Zen Kaku Gothic New', sans-serif;
     }
     html[data-page="new"]           { --accent:#6fdc8c; --accent2:#2fb8a0; --accent-rgb:111,220,140; --accent2-rgb:47,184,160; }
     html[data-page="merge-models"]  { --accent:#ffb23f; --accent2:#ff7a3a; --accent-rgb:255,178,63;  --accent2-rgb:255,122,58; }
@@ -56,7 +56,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { color-scheme: dark; }
     body {
-      font-family: 'Noto Sans JP', sans-serif;
+      font-family: 'Zen Kaku Gothic New', sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -194,7 +194,7 @@
     }
     .meta-item .value { font-family: var(--mono); font-weight: 500; }
     input[type=text], input[type=number], input[type=password], input[type=url], select, textarea {
-      font-family: 'Noto Sans JP', sans-serif; border-radius: 10px;
+      font-family: 'Zen Kaku Gothic New', sans-serif; border-radius: 10px;
     }
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); }
     button:focus-visible, a:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
@@ -223,28 +223,29 @@
           <span class="logo-text"><span class="w1">SBV2</span><span class="w2">TRAINER</span></span>
         </a>
         <div class="sub-row">
-          <span>Voice model training · Style-Bert-VITS2</span>
-          <button type="button" class="pill" title="Click to copy"
-            onclick="navigator.clipboard.writeText('{{ app_version }}').then(()=>{this.textContent='copied';setTimeout(()=>{this.textContent='{{ app_version }}';},1500)})">{{ app_version }}</button>
+          <span>{% if ja %}音声モデル学習{% else %}Voice model training{% endif %} · Style-Bert-VITS2</span>
+          {% if ja %}<button type="button" class="pill" title="クリックでコピー"{% else %}<button type="button" class="pill" title="Click to copy"{% endif %}
+            onclick="navigator.clipboard.writeText('{{ app_version }}').then(()=>{this.textContent='{% if ja %}コピー済み{% else %}copied{% endif %}';setTimeout(()=>{this.textContent='{{ app_version }}';},1500)})">{{ app_version }}</button>
         </div>
       </div>
       <div class="head-actions">
+        <button type="button" class="pill" onclick="switchLang('{{ 'en' if ja else 'ja' }}')">{% if ja %}English{% else %}日本語{% endif %}</button>
         {% set links = ui_settings() %}
         {% if links.editor_url %}<a class="pill" href="{{ links.editor_url }}" target="_blank" rel="noopener">Editor</a>{% endif %}
         {% if links.app_url %}<a class="pill" href="{{ links.app_url }}" target="_blank" rel="noopener">App</a>{% endif %}
-        <a class="pill" href="/health" target="_blank">Health</a>
-        <button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="Restart the SBV2 server and reload the model list">Restart SBV2</button>
+        <a class="pill" href="/health" target="_blank">{% if ja %}ヘルス{% else %}Health{% endif %}</a>
+        {% if ja %}<button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="SBV2サーバーを再起動してモデル一覧をリロード">SBV2再起動</button>{% else %}<button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="Restart the SBV2 server and reload the model list">Restart SBV2</button>{% endif %}
       </div>
     </div>
     <nav>
-      <a href="/" class="nav-link" data-nav="jobs">JOBS</a>
-      <a href="/jobs/new" class="nav-link" data-nav="new">NEW JOB</a>
-      <a href="/merge-models" class="nav-link" data-nav="merge-models">MERGE</a>
-      <a href="/models" class="nav-link" data-nav="models">MODELS</a>
-      <a href="/audio-convert" class="nav-link" data-nav="audio-convert">TO WAV</a>
+      <a href="/" class="nav-link" data-nav="jobs">{% if ja %}ジョブ一覧{% else %}JOBS{% endif %}</a>
+      <a href="/jobs/new" class="nav-link" data-nav="new">{% if ja %}新規ジョブ{% else %}NEW JOB{% endif %}</a>
+      <a href="/merge-models" class="nav-link" data-nav="merge-models">{% if ja %}マージ{% else %}MERGE{% endif %}</a>
+      <a href="/models" class="nav-link" data-nav="models">{% if ja %}モデル{% else %}MODELS{% endif %}</a>
+      <a href="/audio-convert" class="nav-link" data-nav="audio-convert">{% if ja %}WAV変換{% else %}TO WAV{% endif %}</a>
       <a href="/youtube" class="nav-link" data-nav="youtube">YOUTUBE</a>
       <a href="/convert" class="nav-link" data-nav="convert">AIVM</a>
-      <a href="/settings" class="nav-link" data-nav="settings" style="margin-left:auto">SETTINGS</a>
+      <a href="/settings" class="nav-link" data-nav="settings" style="margin-left:auto">{% if ja %}設定{% else %}SETTINGS{% endif %}</a>
     </nav>
   </header>
   <div class="container">
@@ -252,6 +253,11 @@
   </div>
 
 <script>
+function switchLang(lang) {
+  document.cookie = `lang=${lang};path=/;max-age=31536000;samesite=lax`;
+  location.reload();
+}
+
 document.querySelector(`[data-nav="${document.documentElement.dataset.page}"]`)?.classList.add('active');
 
 // ── ローカル日時フォーマット ──────────────────────────────────────────────────
@@ -277,22 +283,22 @@ document.querySelector(`[data-nav="${document.documentElement.dataset.page}"]`)?
 
 async function restartSBV2() {
   const btn = document.getElementById('restart-btn');
-  if (!confirm('Restart the SBV2 server (mm-sbv2-sbv2-gpu-1)?\n\n- Editor and App are unavailable for about a minute.\n- Do not run this while a training job is active.\n\nContinue?')) return;
+  {% if ja %}if (!confirm('SBV2サーバー（mm-sbv2-sbv2-gpu-1）を再起動します。\n\n・再起動中（約1分）はエディタ・Appにアクセスできません。\n・学習中のジョブがある場合は実行しないでください。\n\n続けますか？')) return;{% else %}if (!confirm('Restart the SBV2 server (mm-sbv2-sbv2-gpu-1)?\n\n- Editor and App are unavailable for about a minute.\n- Do not run this while a training job is active.\n\nContinue?')) return;{% endif %}
   btn.disabled = true;
-  btn.textContent = 'Restarting...';
+  {% if ja %}btn.textContent = '再起動中...';{% else %}btn.textContent = 'Restarting...';{% endif %}
   try {
     const res = await fetch('/api/sbv2/restart', { method: 'POST' });
     if (!res.ok) throw new Error((await res.json()).detail);
-    btn.textContent = 'Done';
+    {% if ja %}btn.textContent = '完了';{% else %}btn.textContent = 'Done';{% endif %}
     setTimeout(() => {
-      btn.textContent = 'Restart SBV2';
+      {% if ja %}btn.textContent = 'SBV2再起動';{% else %}btn.textContent = 'Restart SBV2';{% endif %}
       btn.disabled = false;
     }, 3000);
   } catch(e) {
-    btn.textContent = 'Error';
-    alert('Restart failed: ' + e.message);
+    {% if ja %}btn.textContent = 'エラー';{% else %}btn.textContent = 'Error';{% endif %}
+    {% if ja %}alert('再起動に失敗しました: ' + e.message);{% else %}alert('Restart failed: ' + e.message);{% endif %}
     setTimeout(() => {
-      btn.textContent = 'Restart SBV2';
+      {% if ja %}btn.textContent = 'SBV2再起動';{% else %}btn.textContent = 'Restart SBV2';{% endif %}
       btn.disabled = false;
     }, 3000);
   }

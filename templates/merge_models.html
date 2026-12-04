@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Merge - SBV2 Trainer{% endblock %}
+{% block title %}{% if ja %}モデルマージ - SBV2 Trainer{% else %}Merge - SBV2 Trainer{% endif %}{% endblock %}
 
 {% block head %}
 <style>
@@ -137,108 +137,108 @@
 
 {% block content %}
 <div style="margin-bottom:1.2rem;">
-  <h2 class="merge-title" style="font-size:1.2rem; color:var(--text);">Model merge</h2>
+  {% if ja %}<h2 class="merge-title" style="font-size:1.2rem; color:var(--text);">モデルマージ</h2>{% else %}<h2 class="merge-title" style="font-size:1.2rem; color:var(--text);">Model merge</h2>{% endif %}
   <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.3rem;">
-    Blend a trained model (A) with a base model (B). Typically this keeps A's character while adding B's stability.
+    {% if ja %}学習済みモデル（A）とベースモデル（B）を指定の比率でブレンドします。A の個性を残しつつ B の安定感を加えるのが基本的な使い方です。{% else %}Blend a trained model (A) with a base model (B). Typically this keeps A's character while adding B's stability.{% endif %}
   </p>
 </div>
 
 <div class="merge-layout">
   <!-- 左: モデル選択 -->
   <div class="panel">
-    <h3>Models</h3>
+    {% if ja %}<h3>マージするモデル</h3>{% else %}<h3>Models</h3>{% endif %}
     <div class="field">
-      <label>Model A (trained)</label>
+      {% if ja %}<label>モデル A（学習済みモデル）</label>{% else %}<label>Model A (trained)</label>{% endif %}
       <select id="model-a">
-        <option value="">Loading...</option>
+        {% if ja %}<option value="">読み込み中...</option>{% else %}<option value="">Loading...</option>{% endif %}
       </select>
-      <div class="hint">The voice you trained. Its character is the starting point for the blend with B.</div>
+      {% if ja %}<div class="hint">あなたが学習させた声のモデル。このモデルの個性を元に、B とブレンドします。</div>{% else %}<div class="hint">The voice you trained. Its character is the starting point for the blend with B.</div>{% endif %}
     </div>
     <div class="field">
-      <label>Model B (base)</label>
+      {% if ja %}<label>モデル B（ベースモデル）</label>{% else %}<label>Model B (base)</label>{% endif %}
       <select id="model-b">
-        <option value="">Loading...</option>
+        {% if ja %}<option value="">読み込み中...</option>{% else %}<option value="">Loading...</option>{% endif %}
       </select>
-      <div class="hint">The base to merge into. Stable models such as Anneli (female) or jvnv-M2-jp (male) work well.</div>
+      {% if ja %}<div class="hint">マージ先のベースモデル。Anneli（女声）や jvnv-M2-jp（男声）など、安定した品質のモデルを選ぶと効果的です。</div>{% else %}<div class="hint">The base to merge into. Stable models such as Anneli (female) or jvnv-M2-jp (male) work well.</div>{% endif %}
     </div>
     <div class="field">
-      <label>Output name</label>
-      <input type="text" id="output-name" placeholder="e.g. 0522_mix_myvoice_female_1">
-      <div class="hint">File name of the merged model. Filled in automatically when you pick model A.</div>
+      {% if ja %}<label>出力名</label>{% else %}<label>Output name</label>{% endif %}
+      {% if ja %}<input type="text" id="output-name" placeholder="例: 0522_mix_myvoice_female_1">{% else %}<input type="text" id="output-name" placeholder="e.g. 0522_mix_myvoice_female_1">{% endif %}
+      {% if ja %}<div class="hint">生成されるマージモデルのファイル名。モデルAを選択すると自動入力されます。</div>{% else %}<div class="hint">File name of the merged model. Filled in automatically when you pick model A.</div>{% endif %}
     </div>
     <div class="toggle-row">
       <input type="checkbox" class="slerp-toggle" id="use-slerp">
-      <label class="toggle-label" for="use-slerp">Use SLERP interpolation</label>
+      {% if ja %}<label class="toggle-label" for="use-slerp">SLERP 補間を使用</label>{% else %}<label class="toggle-label" for="use-slerp">Use SLERP interpolation</label>{% endif %}
     </div>
     <div class="hint" style="margin-top:0.4rem; padding-left:1.5rem;">
-      Blends more smoothly than linear (LERP) but is heavier, and the difference is subtle. <strong>When in doubt, leave it off.</strong>
+      {% if ja %}通常の線形補間（LERP）より滑らかにブレンドされますが、計算が重く結果の差は微妙です。<strong>迷ったら OFF のままでOK。</strong>{% else %}Blends more smoothly than linear (LERP) but is heavier, and the difference is subtle. <strong>When in doubt, leave it off.</strong>{% endif %}
     </div>
   </div>
 
   <!-- 右: パラメータ -->
   <div class="panel">
-    <h3>Parameters</h3>
+    {% if ja %}<h3>マージパラメータ</h3>{% else %}<h3>Parameters</h3>{% endif %}
 
     <!-- プリセット -->
     <div class="presets">
-      <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">Presets:</span>
-      <button class="preset-btn" onclick="setPreset(0)">Pattern 1 (subtle)</button>
-      <button class="preset-btn" onclick="setPreset(1)">Pattern 2</button>
-      <button class="preset-btn" onclick="setPreset(2)">Pattern 3 (recommended)</button>
+      {% if ja %}<span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">プリセット:</span>{% else %}<span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">Presets:</span>{% endif %}
+      {% if ja %}<button class="preset-btn" onclick="setPreset(0)">パターン1（控えめ）</button>{% else %}<button class="preset-btn" onclick="setPreset(0)">Pattern 1 (subtle)</button>{% endif %}
+      {% if ja %}<button class="preset-btn" onclick="setPreset(1)">パターン2</button>{% else %}<button class="preset-btn" onclick="setPreset(1)">Pattern 2</button>{% endif %}
+      {% if ja %}<button class="preset-btn" onclick="setPreset(2)">パターン3（推奨）</button>{% else %}<button class="preset-btn" onclick="setPreset(2)">Pattern 3 (recommended)</button>{% endif %}
     </div>
 
     <div class="param-hint">
-      Each value is <strong>how far to move from model A toward model B</strong> (0 = keep A, 1 = fully B).
-      Start small and adjust by listening.
+      {% if ja %}各パラメータは <strong>モデル A からモデル B へどれだけ寄せるか</strong> の割合（0 = A のまま、1 = B に完全移行）。{% else %}Each value is <strong>how far to move from model A toward model B</strong> (0 = keep A, 1 = fully B).{% endif %}
+      {% if ja %}小さい値から試して、聴き比べながら調整するのがおすすめです。{% else %}Start small and adjust by listening.{% endif %}
     </div>
 
     <div class="param-row">
-      <label>Voice</label>
+      {% if ja %}<label>音声 voice</label>{% else %}<label>Voice</label>{% endif %}
       <input type="range" id="voice" min="0" max="1" step="0.05" value="0.2"
              oninput="syncVal('voice')">
       <input type="number" class="param-val" id="voice-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('voice')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">Blend of voice colour and timbre. This has the largest effect.</div>
+    {% if ja %}<div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">声色・音色全体のブレンド率。最も影響が大きいパラメータです。</div>{% else %}<div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">Blend of voice colour and timbre. This has the largest effect.</div>{% endif %}
 
     <div class="param-row">
-      <label>Pitch</label>
+      {% if ja %}<label>ピッチ pitch</label>{% else %}<label>Pitch</label>{% endif %}
       <input type="range" id="pitch" min="0" max="1" step="0.05" value="0.1"
              oninput="syncVal('pitch')">
       <input type="number" class="param-val" id="pitch-val" min="0" max="1" step="0.05" value="0.10"
              oninput="syncSlider('pitch')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">How high or low the voice is. Large changes sound unnatural, so keep it small.</div>
+    {% if ja %}<div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">音の高さ（声の低さ・高さ）の傾向。変えすぎると不自然になりやすいので小さめ推奨。</div>{% else %}<div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">How high or low the voice is. Large changes sound unnatural, so keep it small.</div>{% endif %}
 
     <div class="param-row">
-      <label>Style</label>
+      {% if ja %}<label>スタイル style</label>{% else %}<label>Style</label>{% endif %}
       <input type="range" id="style" min="0" max="1" step="0.05" value="0.2"
              oninput="syncVal('style')">
       <input type="number" class="param-val" id="style-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('style')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">Emotion and intonation. Taking B's style can make speech more stable.</div>
+    {% if ja %}<div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">感情・抑揚の表現傾向。B のスタイルを取り込むことで発話が安定する場合があります。</div>{% else %}<div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">Emotion and intonation. Taking B's style can make speech more stable.</div>{% endif %}
 
     <div class="param-row">
-      <label>Tempo</label>
+      {% if ja %}<label>テンポ tempo</label>{% else %}<label>Tempo</label>{% endif %}
       <input type="range" id="tempo" min="0" max="1" step="0.05" value="0.2"
              oninput="syncVal('tempo')">
       <input type="number" class="param-val" id="tempo-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('tempo')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.2rem 0; padding-left:0;">Speaking speed and rhythm. Moving toward B tends to steady the reading pace.</div>
+    {% if ja %}<div class="hint" style="margin:-0.4rem 0 0.2rem 0; padding-left:0;">話す速度・リズムの傾向。B に近づけることで読み上げ速度が安定しやすくなります。</div>{% else %}<div class="hint" style="margin:-0.4rem 0 0.2rem 0; padding-left:0;">Speaking speed and rhythm. Moving toward B tends to steady the reading pace.</div>{% endif %}
   </div>
 </div>
 
 <!-- 実行 -->
 <div class="run-row" style="margin-bottom:0.5rem;">
-  <button class="btn btn-primary" id="run-btn" onclick="runMerge()">Run merge</button>
+  {% if ja %}<button class="btn btn-primary" id="run-btn" onclick="runMerge()">マージを実行</button>{% else %}<button class="btn btn-primary" id="run-btn" onclick="runMerge()">Run merge</button>{% endif %}
   <span class="status-msg" id="status-msg"></span>
 </div>
 
 <!-- ログ -->
 <div class="log-box" id="log-box">
-  <span class="log-placeholder">The run log appears here</span>
+  {% if ja %}<span class="log-placeholder">ここに実行ログが表示されます</span>{% else %}<span class="log-placeholder">The run log appears here</span>{% endif %}
 </div>
 
 <script>
@@ -274,7 +274,7 @@ async function loadModels() {
 
     for (const selId of ['model-a', 'model-b']) {
       const sel = document.getElementById(selId);
-      sel.innerHTML = '<option value="">— Select —</option>';
+      {% if ja %}sel.innerHTML = '<option value="">— 選択してください —</option>';{% else %}sel.innerHTML = '<option value="">— Select —</option>';{% endif %}
       for (const m of models) {
         const opt = document.createElement('option');
         opt.value = m;
@@ -283,8 +283,8 @@ async function loadModels() {
       }
     }
   } catch(e) {
-    document.getElementById('model-a').innerHTML = '<option value="">Failed to load</option>';
-    document.getElementById('model-b').innerHTML = '<option value="">Failed to load</option>';
+    {% if ja %}document.getElementById('model-a').innerHTML = '<option value="">読み込み失敗</option>';{% else %}document.getElementById('model-a').innerHTML = '<option value="">Failed to load</option>';{% endif %}
+    {% if ja %}document.getElementById('model-b').innerHTML = '<option value="">読み込み失敗</option>';{% else %}document.getElementById('model-b').innerHTML = '<option value="">Failed to load</option>';{% endif %}
   }
 }
 
@@ -303,8 +303,8 @@ async function runMerge() {
   const modelB = document.getElementById('model-b').value;
   const outputName = document.getElementById('output-name').value.trim();
 
-  if (!modelA || !modelB) { alert('Select models A and B'); return; }
-  if (!outputName)         { alert('Enter an output name'); return; }
+  {% if ja %}if (!modelA || !modelB) { alert('モデル A と B を選択してください'); return; }{% else %}if (!modelA || !modelB) { alert('Select models A and B'); return; }{% endif %}
+  {% if ja %}if (!outputName)         { alert('出力名を入力してください'); return; }{% else %}if (!outputName)         { alert('Enter an output name'); return; }{% endif %}
 
   const body = {
     model_a:      modelA,
@@ -320,7 +320,7 @@ async function runMerge() {
   const btn = document.getElementById('run-btn');
   const msg = document.getElementById('status-msg');
   btn.disabled = true;
-  btn.textContent = 'Running...';
+  {% if ja %}btn.textContent = '実行中...';{% else %}btn.textContent = 'Running...';{% endif %}
   msg.className = 'status-msg';
   msg.textContent = '';
 
@@ -345,8 +345,8 @@ async function runMerge() {
       if (e.data === '__DONE__') {
         es.close();
         btn.disabled = false;
-        btn.textContent = 'Run merge';
-        msg.textContent = 'Done';
+        {% if ja %}btn.textContent = 'マージを実行';{% else %}btn.textContent = 'Run merge';{% endif %}
+        {% if ja %}msg.textContent = '完了';{% else %}msg.textContent = 'Done';{% endif %}
         msg.className = 'status-msg show';
         setTimeout(() => msg.classList.remove('show'), 3000);
         return;
@@ -357,12 +357,12 @@ async function runMerge() {
     es.onerror = () => {
       es.close();
       btn.disabled = false;
-      btn.textContent = 'Run merge';
+      {% if ja %}btn.textContent = 'マージを実行';{% else %}btn.textContent = 'Run merge';{% endif %}
     };
   } catch(e) {
     btn.disabled = false;
-    btn.textContent = 'Run merge';
-    msg.textContent = 'Failed: ' + e.message;
+    {% if ja %}btn.textContent = 'マージを実行';{% else %}btn.textContent = 'Run merge';{% endif %}
+    {% if ja %}msg.textContent = '失敗: ' + e.message;{% else %}msg.textContent = 'Failed: ' + e.message;{% endif %}
     msg.className = 'status-msg show error';
   }
 }

@@ -1,15 +1,14 @@
 {% extends "base.html" %}
-{% block title %}AIVM Convert - SBV2 Trainer{% endblock %}
+{% block title %}{% if ja %}AIVM変換 - SBV2 Trainer{% else %}AIVM Convert - SBV2 Trainer{% endif %}{% endblock %}
 
 {% block head %}
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 
   .cv-wrap { max-width: 760px; }
 
   .api-status {
     display: inline-flex; align-items: center; gap: 6px;
-    font-size: 0.72rem; color: var(--text-muted); font-family: 'Syne', sans-serif;
+    font-size: 0.72rem; color: var(--text-muted); font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif;
   }
   .api-status .dot {
     width: 7px; height: 7px; border-radius: 50%;
@@ -21,7 +20,7 @@
   .settings-btn {
     background: none; border: 1px solid var(--border); border-radius: 8px;
     padding: 0.45rem 0.9rem; font-size: 0.78rem; color: var(--text-muted);
-    cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 600;
+    cursor: pointer; font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-weight: 600;
     letter-spacing: 0.03em; transition: border-color 0.2s, color 0.2s;
   }
   .settings-btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -31,7 +30,7 @@
     border-radius: 16px; padding: 1.6rem; margin-bottom: 1rem; position: relative;
   }
   .card-title {
-    font-family: 'Syne', sans-serif; font-size: 0.7rem; font-weight: 600;
+    font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 0.7rem; font-weight: 600;
     color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em;
     margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem;
   }
@@ -61,7 +60,7 @@
     width: 100%; padding: 0.75rem 1rem;
     background: var(--surface2); border: 1px solid var(--border);
     border-radius: 10px; color: var(--text);
-    font-family: 'Noto Sans JP', sans-serif; font-size: 0.88rem;
+    font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 0.88rem;
     transition: border-color 0.2s; outline: none;
   }
   .cv-wrap input:focus, .cv-wrap textarea:focus, .cv-wrap select:focus { border-color: var(--accent); }
@@ -85,7 +84,7 @@
     flex: 1; padding: 0.75rem 0.5rem;
     background: transparent !important; border: none !important;
     border-radius: 0 !important; color: var(--text);
-    font-family: 'Noto Sans JP', sans-serif; font-size: 0.88rem; outline: none !important;
+    font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 0.88rem; outline: none !important;
   }
   .combobox-input::placeholder { color: var(--text-muted); opacity: 0.6; }
   .combobox-clear {
@@ -129,16 +128,16 @@
     display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;
   }
   .speaker-block-title {
-    font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 600;
+    font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 0.72rem; font-weight: 600;
     color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;
   }
   .style-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
   .style-row input { flex: 1; }
-  .local-id-label { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; min-width: 42px; font-family: 'Syne', sans-serif; }
+  .local-id-label { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; min-width: 42px; font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; }
 
-  .cv-wrap button { border: none; border-radius: 8px; padding: 0.5rem 0.9rem; font-size: 0.8rem; font-family: 'Noto Sans JP', sans-serif; cursor: pointer; font-weight: 500; transition: opacity 0.15s, background 0.15s, border-color 0.15s, color 0.15s; }
+  .cv-wrap button { border: none; border-radius: 8px; padding: 0.5rem 0.9rem; font-size: 0.8rem; font-family: 'Zen Kaku Gothic New', sans-serif; cursor: pointer; font-weight: 500; transition: opacity 0.15s, background 0.15s, border-color 0.15s, color 0.15s; }
   .cv-wrap button:active { opacity: 0.75; }
-  .btn-primary { background: var(--grad); color: var(--on-accent); font-family: 'Syne', sans-serif; font-weight: 600; }
+  .btn-primary { background: var(--grad); color: var(--on-accent); font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-weight: 600; }
   .btn-primary:hover { opacity: 0.88; }
   .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn-ghost { background: none; border: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; }
@@ -155,7 +154,7 @@
     width: 100%; padding: 1rem;
     background: var(--grad);
     border: none; border-radius: 12px; color: var(--on-accent);
-    font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+    font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 1rem; font-weight: 700;
     cursor: pointer; letter-spacing: 0.03em; position: relative;
     overflow: hidden; transition: opacity 0.2s;
   }
@@ -173,13 +172,13 @@
     border-radius: 14px; padding: 1.5rem; text-align: center;
   }
   .result-card.visible { display: block; }
-  .result-card h3 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--success); margin-bottom: 0.4rem; }
+  .result-card h3 { font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 1rem; font-weight: 700; color: var(--success); margin-bottom: 0.4rem; }
   .result-card p { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.2rem; }
   .download-btn {
     display: inline-flex; align-items: center; gap: 0.5rem;
     background: var(--success);
     color: var(--on-accent); padding: 0.75rem 1.8rem; border-radius: 10px;
-    font-family: 'Syne', sans-serif; font-size: 0.88rem; font-weight: 700;
+    font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 0.88rem; font-weight: 700;
     text-decoration: none; cursor: pointer; transition: opacity 0.2s;
   }
   .download-btn:hover { opacity: 0.88; }
@@ -201,7 +200,7 @@
   }
 
   .not-configured { text-align: center; padding: 5rem 2rem; }
-  .not-configured h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 0.6rem; }
+  .not-configured h2 { font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 0.6rem; }
   .not-configured p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.8rem; }
 
   .modal-overlay {
@@ -215,7 +214,7 @@
     border-radius: 18px; padding: 2rem; width: 100%; max-width: 420px;
     margin: 1rem; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
   }
-  .modal h2 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 1.4rem; }
+  .modal h2 { font-family: 'Syne', 'Zen Kaku Gothic New', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 1.4rem; }
   .modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.5rem; }
 
   @keyframes cv-spin { to { transform: rotate(360deg); } }
@@ -228,42 +227,42 @@
 
   <!-- ステータス & 設定ボタン -->
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.8rem;">
-    <div style="color:var(--text); font-size:1.1rem; font-family:'Syne',sans-serif; font-weight:700;">
-      SBV2 → AIVMX Convert
+    <div style="color:var(--text); font-size:1.1rem; font-family:'Syne','Zen Kaku Gothic New',sans-serif; font-weight:700;">
+      {% if ja %}SBV2 → AIVMX 変換{% else %}SBV2 → AIVMX Convert{% endif %}
     </div>
     <div style="display:flex; gap:0.8rem; align-items:center;">
       <div id="apiStatus" class="api-status">
         <span class="dot"></span>
-        <span id="apiStatusText">Not connected</span>
+        {% if ja %}<span id="apiStatusText">未接続</span>{% else %}<span id="apiStatusText">Not connected</span>{% endif %}
       </div>
-      <button class="settings-btn" onclick="openSettings()">Settings</button>
+      {% if ja %}<button class="settings-btn" onclick="openSettings()">設定</button>{% else %}<button class="settings-btn" onclick="openSettings()">Settings</button>{% endif %}
     </div>
   </div>
 
   <!-- 設定モーダル -->
   <div class="modal-overlay" id="settingsModal">
     <div class="modal">
-      <h2>API connection</h2>
+      {% if ja %}<h2>API 接続設定</h2>{% else %}<h2>API connection</h2>{% endif %}
       <div class="field">
         <label>API URL <span class="required">*</span></label>
         <input type="url" id="settingsApiUrl" placeholder="http://host:port">
       </div>
       <div class="field">
-        <label>API key <span class="required">*</span></label>
+        {% if ja %}<label>API キー <span class="required">*</span></label>{% else %}<label>API key <span class="required">*</span></label>{% endif %}
         <input type="password" id="settingsApiKey" placeholder="your-api-key">
       </div>
       <div class="modal-actions">
-        <button class="btn-ghost" onclick="closeSettings()">Cancel</button>
-        <button class="btn-primary" onclick="saveSettings()">Save and connect</button>
+        {% if ja %}<button class="btn-ghost" onclick="closeSettings()">キャンセル</button>{% else %}<button class="btn-ghost" onclick="closeSettings()">Cancel</button>{% endif %}
+        {% if ja %}<button class="btn-primary" onclick="saveSettings()">保存して接続</button>{% else %}<button class="btn-primary" onclick="saveSettings()">Save and connect</button>{% endif %}
       </div>
     </div>
   </div>
 
   <!-- 未設定 -->
   <div class="not-configured" id="notConfigured" style="display:none">
-    <h2>API setup required</h2>
-    <p>Set the API URL and API key from "Settings" at the top right.</p>
-    <button class="btn-primary" onclick="openSettings()" style="padding:0.7rem 2rem;font-size:0.9rem">Open settings</button>
+    {% if ja %}<h2>API 設定が必要です</h2>{% else %}<h2>API setup required</h2>{% endif %}
+    {% if ja %}<p>右上の「設定」から API URL と API キーを設定してください。</p>{% else %}<p>Set the API URL and API key from "Settings" at the top right.</p>{% endif %}
+    {% if ja %}<button class="btn-primary" onclick="openSettings()" style="padding:0.7rem 2rem;font-size:0.9rem">設定を開く</button>{% else %}<button class="btn-primary" onclick="openSettings()" style="padding:0.7rem 2rem;font-size:0.9rem">Open settings</button>{% endif %}
   </div>
 
   <!-- メイン UI -->
@@ -271,17 +270,17 @@
 
     <!-- Step 1: モデル選択 -->
     <div class="card">
-      <div class="card-title"><span class="step-badge">1</span>Select model</div>
+      {% if ja %}<div class="card-title"><span class="step-badge">1</span>モデルを選択</div>{% else %}<div class="card-title"><span class="step-badge">1</span>Select model</div>{% endif %}
       <div class="field" style="margin-bottom:0">
-        <label>SBV2 model <span class="required">*</span></label>
+        {% if ja %}<label>SBV2 モデル <span class="required">*</span></label>{% else %}<label>SBV2 model <span class="required">*</span></label>{% endif %}
         <div class="combobox-wrap" id="comboboxWrap">
           <div class="combobox-input-row">
             
             <input type="text" class="combobox-input" id="comboboxInput"
-              placeholder="Search and select a model..."
+              {% if ja %}placeholder="モデルを検索・選択..."{% else %}placeholder="Search and select a model..."{% endif %}
               autocomplete="off" autocorrect="off" spellcheck="false"
               oninput="onComboInput()" onfocus="onComboFocus()" onkeydown="onComboKeyDown(event)">
-            <button class="combobox-clear" id="comboClear" onclick="clearCombo()" title="Clear">×</button>
+            {% if ja %}<button class="combobox-clear" id="comboClear" onclick="clearCombo()" title="クリア">×</button>{% else %}<button class="combobox-clear" id="comboClear" onclick="clearCombo()" title="Clear">×</button>{% endif %}
           </div>
           <div class="combobox-dropdown" id="comboDropdown"></div>
         </div>
@@ -291,51 +290,51 @@
 
     <!-- Step 2: メタデータ -->
     <div class="card">
-      <div class="card-title"><span class="step-badge">2</span>Metadata</div>
+      {% if ja %}<div class="card-title"><span class="step-badge">2</span>メタデータを入力</div>{% else %}<div class="card-title"><span class="step-badge">2</span>Metadata</div>{% endif %}
       <div class="field">
-        <label>Output file name <span class="hint">(defaults to the model directory name)</span></label>
-        <input type="text" id="outputFilename" placeholder="e.g. hitoshi_v1">
+        {% if ja %}<label>出力ファイル名 <span class="hint">（省略時はモデルディレクトリ名）</span></label>{% else %}<label>Output file name <span class="hint">(defaults to the model directory name)</span></label>{% endif %}
+        {% if ja %}<input type="text" id="outputFilename" placeholder="例: hitoshi_v1">{% else %}<input type="text" id="outputFilename" placeholder="e.g. hitoshi_v1">{% endif %}
       </div>
       <div class="field">
-        <label>Model name <span class="required">*</span> <span class="hint">(shown in AivisSpeech)</span></label>
-        <input type="text" id="modelName" placeholder="e.g. Hitoshi Voice" maxlength="80">
+        {% if ja %}<label>モデル名 <span class="required">*</span> <span class="hint">（AivisSpeech 上での表示名）</span></label>{% else %}<label>Model name <span class="required">*</span> <span class="hint">(shown in AivisSpeech)</span></label>{% endif %}
+        {% if ja %}<input type="text" id="modelName" placeholder="例: Hitoshi Voice" maxlength="80">{% else %}<input type="text" id="modelName" placeholder="e.g. Hitoshi Voice" maxlength="80">{% endif %}
       </div>
       <div class="field">
-        <label>Description <span class="hint">(optional, up to 140 characters)</span></label>
-        <textarea id="description" maxlength="140" placeholder="About this model"></textarea>
+        {% if ja %}<label>説明 <span class="hint">（省略可・140文字以内）</span></label>{% else %}<label>Description <span class="hint">(optional, up to 140 characters)</span></label>{% endif %}
+        {% if ja %}<textarea id="description" maxlength="140" placeholder="モデルの説明"></textarea>{% else %}<textarea id="description" maxlength="140" placeholder="About this model"></textarea>{% endif %}
       </div>
       <div class="field">
-        <label>Creators <span class="hint">(optional, comma separated)</span></label>
-        <input type="text" id="creators" placeholder="e.g. Taro Yamada">
+        {% if ja %}<label>制作者 <span class="hint">（省略可・カンマ区切り）</span></label>{% else %}<label>Creators <span class="hint">(optional, comma separated)</span></label>{% endif %}
+        {% if ja %}<input type="text" id="creators" placeholder="例: 山田太郎">{% else %}<input type="text" id="creators" placeholder="e.g. Taro Yamada">{% endif %}
       </div>
       <div class="field" style="margin-bottom:0">
-        <label>Model architecture</label>
+        {% if ja %}<label>モデルアーキテクチャ</label>{% else %}<label>Model architecture</label>{% endif %}
         <select id="architecture">
-          <option value="Style-Bert-VITS2 (JP-Extra)">Style-Bert-VITS2 (JP-Extra) - Japanese only, recommended</option>
-          <option value="Style-Bert-VITS2">Style-Bert-VITS2 - Japanese / English / Chinese</option>
+          {% if ja %}<option value="Style-Bert-VITS2 (JP-Extra)">Style-Bert-VITS2 (JP-Extra)（日本語専用・推奨）</option>{% else %}<option value="Style-Bert-VITS2 (JP-Extra)">Style-Bert-VITS2 (JP-Extra) - Japanese only, recommended</option>{% endif %}
+          {% if ja %}<option value="Style-Bert-VITS2">Style-Bert-VITS2（日英中対応）</option>{% else %}<option value="Style-Bert-VITS2">Style-Bert-VITS2 - Japanese / English / Chinese</option>{% endif %}
         </select>
       </div>
     </div>
 
     <!-- Step 3: 話者・スタイル -->
     <div class="card">
-      <div class="card-title"><span class="step-badge">3</span>Speakers and styles</div>
+      {% if ja %}<div class="card-title"><span class="step-badge">3</span>話者・スタイルを設定</div>{% else %}<div class="card-title"><span class="step-badge">3</span>Speakers and styles</div>{% endif %}
       <div id="speakersContainer"></div>
-      <button class="btn-add-speaker" onclick="addSpeaker()">Add speaker</button>
+      {% if ja %}<button class="btn-add-speaker" onclick="addSpeaker()">話者を追加</button>{% else %}<button class="btn-add-speaker" onclick="addSpeaker()">Add speaker</button>{% endif %}
     </div>
 
     <!-- 変換ボタン -->
     <div class="convert-area">
-      <button id="convertBtn" onclick="doConvert()">Convert</button>
+      {% if ja %}<button id="convertBtn" onclick="doConvert()">変換する</button>{% else %}<button id="convertBtn" onclick="doConvert()">Convert</button>{% endif %}
     </div>
 
     <div class="result-card" id="resultCard">
-      <h3>Conversion complete</h3>
+      {% if ja %}<h3>変換完了</h3>{% else %}<h3>Conversion complete</h3>{% endif %}
       <p id="resultInfo"></p>
-      <a id="downloadLink" class="download-btn" href="#">Download .aivmx</a>
+      {% if ja %}<a id="downloadLink" class="download-btn" href="#">.aivmx をダウンロード</a>{% else %}<a id="downloadLink" class="download-btn" href="#">Download .aivmx</a>{% endif %}
     </div>
     <div class="error-card" id="errorCard">
-      <strong>Something went wrong</strong>
+      {% if ja %}<strong>エラーが発生しました</strong>{% else %}<strong>Something went wrong</strong>{% endif %}
       <pre id="errorMsg"></pre>
     </div>
 
@@ -343,23 +342,23 @@
 
   <!-- 文字起こしセクション -->
   <div class="card" id="transcribeSection" style="margin-top:1rem;">
-    <div class="card-title">Transcription (GPU / faster-whisper)</div>
+    {% if ja %}<div class="card-title">音声文字起こし（GPU / faster-whisper）</div>{% else %}<div class="card-title">Transcription (GPU / faster-whisper)</div>{% endif %}
     <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end;">
       <div style="display:flex;flex-direction:column;gap:5px;">
-        <label style="font-size:0.75rem;color:var(--text-muted);">Model</label>
+        {% if ja %}<label style="font-size:0.75rem;color:var(--text-muted);">モデル</label>{% else %}<label style="font-size:0.75rem;color:var(--text-muted);">Model</label>{% endif %}
         <select id="txModel" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 12px;font-size:0.85rem;">
-          <option value="tiny">tiny (fastest)</option>
-          <option value="small">small (fast)</option>
-          <option value="medium">medium (balanced)</option>
-          <option value="large-v3" selected>large-v3 (most accurate)</option>
+          {% if ja %}<option value="tiny">tiny（最速）</option>{% else %}<option value="tiny">tiny (fastest)</option>{% endif %}
+          {% if ja %}<option value="small">small（高速）</option>{% else %}<option value="small">small (fast)</option>{% endif %}
+          {% if ja %}<option value="medium">medium（標準）</option>{% else %}<option value="medium">medium (balanced)</option>{% endif %}
+          {% if ja %}<option value="large-v3" selected>large-v3（高精度）</option>{% else %}<option value="large-v3" selected>large-v3 (most accurate)</option>{% endif %}
         </select>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px;">
-        <label style="font-size:0.75rem;color:var(--text-muted);">Language</label>
+        {% if ja %}<label style="font-size:0.75rem;color:var(--text-muted);">言語</label>{% else %}<label style="font-size:0.75rem;color:var(--text-muted);">Language</label>{% endif %}
         <select id="txLang" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 12px;font-size:0.85rem;">
-          <option value="ja" selected>Japanese</option>
-          <option value="en">English</option>
-          <option value="">Auto detect</option>
+          {% if ja %}<option value="ja" selected>日本語</option>{% else %}<option value="ja" selected>Japanese</option>{% endif %}
+          {% if ja %}<option value="en">英語</option>{% else %}<option value="en">English</option>{% endif %}
+          {% if ja %}<option value="">自動検出</option>{% else %}<option value="">Auto detect</option>{% endif %}
         </select>
       </div>
     </div>
@@ -368,22 +367,22 @@
       onclick="document.getElementById('txFileInput').click()"
       style="border:2px dashed var(--border);border-radius:10px;padding:2rem;text-align:center;cursor:pointer;transition:border-color 0.2s,background 0.2s;margin-bottom:1rem;">
       <div class="dz-eq eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div style="font-size:0.88rem;color:var(--text-muted);">Click or drag & drop an audio file</div>
-      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">WAV / MP3 / M4A / OGG / FLAC</div>
+      {% if ja %}<div style="font-size:0.88rem;color:var(--text-muted);">クリックまたはドラッグ＆ドロップで音声ファイルを選択</div>{% else %}<div style="font-size:0.88rem;color:var(--text-muted);">Click or drag & drop an audio file</div>{% endif %}
+      {% if ja %}<div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">WAV / MP3 / M4A / OGG / FLAC 対応</div>{% else %}<div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">WAV / MP3 / M4A / OGG / FLAC</div>{% endif %}
       <div id="txFileName" style="margin-top:0.6rem;font-size:0.82rem;color:var(--accent);min-height:1.2em;"></div>
     </div>
     <input type="file" id="txFileInput" accept="audio/*" style="display:none" onchange="txFileSelected(event)">
     <div style="display:flex;gap:0.8rem;align-items:center;margin-bottom:1rem;">
       <button id="txStartBtn" onclick="txStart()" disabled
         style="padding:10px 24px;font-size:0.9rem;background:var(--grad);color:var(--on-accent);border:none;border-radius:8px;cursor:pointer;font-weight:600;">
-        Transcribe
+        {% if ja %}文字起こし開始{% else %}Transcribe{% endif %}
       </button>
       <span id="txStatus" style="font-size:0.82rem;color:var(--text-muted);"></span>
     </div>
     <div id="txResultWrap" style="display:none;">
       <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.5rem;">
-        <span style="font-size:0.78rem;color:var(--text-muted);letter-spacing:0.06em;text-transform:uppercase;">Transcript</span>
-        <button onclick="txCopy()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);padding:4px 10px;font-size:0.78rem;cursor:pointer;">Copy</button>
+        {% if ja %}<span style="font-size:0.78rem;color:var(--text-muted);letter-spacing:0.06em;text-transform:uppercase;">文字起こし結果</span>{% else %}<span style="font-size:0.78rem;color:var(--text-muted);letter-spacing:0.06em;text-transform:uppercase;">Transcript</span>{% endif %}
+        {% if ja %}<button onclick="txCopy()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);padding:4px 10px;font-size:0.78rem;cursor:pointer;">コピー</button>{% else %}<button onclick="txCopy()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);padding:4px 10px;font-size:0.78rem;cursor:pointer;">Copy</button>{% endif %}
       </div>
       <textarea id="txResult" readonly rows="10"
         style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:0.8rem;font-size:0.88rem;resize:vertical;line-height:1.8;"></textarea>
@@ -413,7 +412,7 @@ function closeSettings() { document.getElementById('settingsModal').classList.re
 async function saveSettings() {
   const url = document.getElementById('settingsApiUrl').value.trim().replace(/\/$/, '');
   const key = document.getElementById('settingsApiKey').value.trim();
-  if (!url || !key) { alert('Enter the URL and API key'); return; }
+  {% if ja %}if (!url || !key) { alert('URL と API キーを入力してください'); return; }{% else %}if (!url || !key) { alert('Enter the URL and API key'); return; }{% endif %}
   localStorage.setItem('sbv2_api_url', url);
   localStorage.setItem('sbv2_api_key', key);
   closeSettings();
@@ -445,7 +444,7 @@ async function checkConnection() {
     return true;
   } catch {
     statusEl.className = 'api-status err';
-    textEl.textContent = 'Connection failed';
+    {% if ja %}textEl.textContent = '接続失敗';{% else %}textEl.textContent = 'Connection failed';{% endif %}
     return false;
   }
 }
@@ -458,7 +457,7 @@ function renderDropdown(query) {
   const q  = query.trim().toLowerCase();
   let items = q ? currentModels.filter(m => m.dir_name.toLowerCase().includes(q)) : currentModels;
   if (items.length === 0) {
-    dd.innerHTML = `<div class="combobox-empty">${q ? 'No matching models' : 'No models found'}</div>`;
+    {% if ja %}dd.innerHTML = `<div class="combobox-empty">${q ? '一致するモデルなし' : 'モデルが見つかりません'}</div>`;{% else %}dd.innerHTML = `<div class="combobox-empty">${q ? 'No matching models' : 'No models found'}</div>`;{% endif %}
   } else {
     dd.innerHTML = items.map((m, i) => {
       const hl = q ? m.dir_name.replace(new RegExp(`(${escRe(q)})`, 'gi'), '<em>$1</em>') : esc(m.dir_name);
@@ -518,10 +517,10 @@ function selectModel(dirName) {
   if (model.architecture) document.getElementById('architecture').value = model.architecture;
   const infoEl = document.getElementById('modelInfo');
   const flags = [
-    model.has_config       ? 'config.json'        : 'config.json missing',
-    model.has_style_vectors ? 'style_vectors.npy' : 'style_vectors.npy missing',
+    {% if ja %}model.has_config       ? 'config.json'        : 'config.json なし',{% else %}model.has_config       ? 'config.json'        : 'config.json missing',{% endif %}
+    {% if ja %}model.has_style_vectors ? 'style_vectors.npy' : 'style_vectors.npy なし',{% else %}model.has_style_vectors ? 'style_vectors.npy' : 'style_vectors.npy missing',{% endif %}
   ].join('　');
-  const spkLine = model.speakers.length ? `<div style="margin-top:4px;font-size:0.72rem">Speakers: ${esc(model.speakers.join(', '))}</div>` : '';
+  {% if ja %}const spkLine = model.speakers.length ? `<div style="margin-top:4px;font-size:0.72rem">話者: ${esc(model.speakers.join(', '))}</div>` : '';{% else %}const spkLine = model.speakers.length ? `<div style="margin-top:4px;font-size:0.72rem">Speakers: ${esc(model.speakers.join(', '))}</div>` : '';{% endif %}
   infoEl.innerHTML = `<div>${flags}</div>${spkLine}`;
   infoEl.classList.add('visible');
   document.getElementById('speakersContainer').innerHTML = '';
@@ -548,15 +547,15 @@ async function init() {
 
 async function loadModels() {
   const input = document.getElementById('comboboxInput');
-  input.placeholder = 'Loading...'; input.disabled = true;
+  {% if ja %}input.placeholder = '読み込み中...'; input.disabled = true;{% else %}input.placeholder = 'Loading...'; input.disabled = true;{% endif %}
   try {
     const res = await apiFetch('/api/models');
     const data = await res.json();
     if (data.error) { input.placeholder = data.error; return; }
     currentModels = data.models || [];
-    input.placeholder = currentModels.length === 0 ? 'No models found' : `Search and select a model (${currentModels.length})...`;
+    {% if ja %}input.placeholder = currentModels.length === 0 ? 'モデルが見つかりません' : `モデルを検索・選択（${currentModels.length} 件）...`;{% else %}input.placeholder = currentModels.length === 0 ? 'No models found' : `Search and select a model (${currentModels.length})...`;{% endif %}
   } catch (e) {
-    input.placeholder = `Failed to load: ${e.message}`;
+    {% if ja %}input.placeholder = `読み込み失敗: ${e.message}`;{% else %}input.placeholder = `Failed to load: ${e.message}`;{% endif %}
   } finally {
     input.disabled = false;
   }
@@ -571,21 +570,21 @@ function addSpeaker(defaultName = '', localId = null) {
   block.className = 'speaker-block'; block.id = `speaker-${idx}`;
   block.innerHTML = `
     <div class="speaker-block-header">
-      <span class="speaker-block-title">Speaker ${idx + 1}</span>
-      <button class="btn-danger-cv" onclick="removeSpeaker(${idx})">Remove</button>
+      {% if ja %}<span class="speaker-block-title">話者 ${idx + 1}</span>{% else %}<span class="speaker-block-title">Speaker ${idx + 1}</span>{% endif %}
+      {% if ja %}<button class="btn-danger-cv" onclick="removeSpeaker(${idx})">削除</button>{% else %}<button class="btn-danger-cv" onclick="removeSpeaker(${idx})">Remove</button>{% endif %}
     </div>
     <div class="field">
-      <label>Speaker name <span class="required">*</span></label>
-      <input type="text" id="speaker-name-${idx}" value="${esc(defaultName)}" placeholder="e.g. 阿蘇 凛" maxlength="80">
+      {% if ja %}<label>話者名 <span class="required">*</span></label>{% else %}<label>Speaker name <span class="required">*</span></label>{% endif %}
+      {% if ja %}<input type="text" id="speaker-name-${idx}" value="${esc(defaultName)}" placeholder="例: 阿蘇 凛" maxlength="80">{% else %}<input type="text" id="speaker-name-${idx}" value="${esc(defaultName)}" placeholder="e.g. 阿蘇 凛" maxlength="80">{% endif %}
     </div>
     <div class="field">
-      <label>local_id <span class="hint">(usually leave as is)</span></label>
+      {% if ja %}<label>local_id <span class="hint">（通常は変更不要）</span></label>{% else %}<label>local_id <span class="hint">(usually leave as is)</span></label>{% endif %}
       <input type="text" id="speaker-localid-${idx}" value="${id}" style="max-width:100px">
     </div>
     <div class="field" style="margin-bottom:0">
-      <label>Styles <span class="required">*</span></label>
+      {% if ja %}<label>スタイル <span class="required">*</span></label>{% else %}<label>Styles <span class="required">*</span></label>{% endif %}
       <div class="styles-list" id="styles-${idx}"></div>
-      <button class="btn-add-style" onclick="addStyle(${idx})">Add style</button>
+      {% if ja %}<button class="btn-add-style" onclick="addStyle(${idx})">スタイルを追加</button>{% else %}<button class="btn-add-style" onclick="addStyle(${idx})">Add style</button>{% endif %}
     </div>`;
   container.appendChild(block);
   addStyle(idx, 'ニュートラル');
@@ -634,12 +633,12 @@ function collectFormData() {
 }
 
 function validate(d) {
-  if (!d.modelDir) return 'Select a model';
-  if (!d.modelName) return 'Enter a model name';
-  if (d.speakers.length === 0) return 'Add at least one speaker';
+  {% if ja %}if (!d.modelDir) return 'モデルを選択してください';{% else %}if (!d.modelDir) return 'Select a model';{% endif %}
+  {% if ja %}if (!d.modelName) return 'モデル名を入力してください';{% else %}if (!d.modelName) return 'Enter a model name';{% endif %}
+  {% if ja %}if (d.speakers.length === 0) return '話者を1人以上追加してください';{% else %}if (d.speakers.length === 0) return 'Add at least one speaker';{% endif %}
   for (const spk of d.speakers) {
-    if (!spk.name) return 'Enter a speaker name';
-    if (spk.styles.length === 0) return `Add at least one style to speaker "${spk.name}"`;
+    {% if ja %}if (!spk.name) return '話者名を入力してください';{% else %}if (!spk.name) return 'Enter a speaker name';{% endif %}
+    {% if ja %}if (spk.styles.length === 0) return `話者「${spk.name}」にスタイルを1つ以上追加してください`;{% else %}if (spk.styles.length === 0) return `Add at least one style to speaker "${spk.name}"`;{% endif %}
   }
   return null;
 }
@@ -653,7 +652,7 @@ async function doConvert() {
   const err = validate(data);
   if (err) { errorEl.classList.add('visible'); document.getElementById('errorMsg').textContent = err; return; }
   btn.disabled = true; btn.classList.add('loading');
-  btn.innerHTML = '<span class="cv-spinner"></span>Converting (may take a few minutes)...';
+  {% if ja %}btn.innerHTML = '<span class="cv-spinner"></span>変換中（数分かかる場合があります）...';{% else %}btn.innerHTML = '<span class="cv-spinner"></span>Converting (may take a few minutes)...';{% endif %}
   try {
     const res = await apiFetch('/api/convert', {
       method: 'POST',
@@ -674,7 +673,7 @@ async function doConvert() {
   } catch (e) {
     errorEl.classList.add('visible'); document.getElementById('errorMsg').textContent = e.message;
   } finally {
-    btn.disabled = false; btn.classList.remove('loading'); btn.innerHTML = 'Convert';
+    {% if ja %}btn.disabled = false; btn.classList.remove('loading'); btn.innerHTML = '変換する';{% else %}btn.disabled = false; btn.classList.remove('loading'); btn.innerHTML = 'Convert';{% endif %}
   }
 }
 
@@ -697,11 +696,11 @@ function _txUpdateFile() {
 async function txStart() {
   if (!_txFile) return;
   const { apiUrl, apiKey } = getConfig();
-  if (!apiUrl) { alert('Set the API URL in Settings'); return; }
+  {% if ja %}if (!apiUrl) { alert('設定からAPIのURLを入力してください'); return; }{% else %}if (!apiUrl) { alert('Set the API URL in Settings'); return; }{% endif %}
   const model = document.getElementById('txModel').value;
   const lang = document.getElementById('txLang').value;
   document.getElementById('txStartBtn').disabled = true;
-  document.getElementById('txStatus').textContent = 'Processing on GPU...';
+  {% if ja %}document.getElementById('txStatus').textContent = '処理中...（GPU で実行中）';{% else %}document.getElementById('txStatus').textContent = 'Processing on GPU...';{% endif %}
   document.getElementById('txResultWrap').style.display = 'none';
   const form = new FormData(); form.append('file', _txFile);
   try {
@@ -712,9 +711,9 @@ async function txStart() {
     const data = await res.json();
     document.getElementById('txResult').value = data.text;
     document.getElementById('txResultWrap').style.display = '';
-    document.getElementById('txStatus').textContent = `Done  Language: ${data.language}  Model: ${data.model}`;
+    {% if ja %}document.getElementById('txStatus').textContent = `完了  言語: ${data.language}  モデル: ${data.model}`;{% else %}document.getElementById('txStatus').textContent = `Done  Language: ${data.language}  Model: ${data.model}`;{% endif %}
   } catch(e) {
-    document.getElementById('txStatus').textContent = `Error: ${e.message}`;
+    {% if ja %}document.getElementById('txStatus').textContent = `エラー: ${e.message}`;{% else %}document.getElementById('txStatus').textContent = `Error: ${e.message}`;{% endif %}
   } finally {
     document.getElementById('txStartBtn').disabled = false;
   }
@@ -722,8 +721,8 @@ async function txStart() {
 function txCopy() {
   const text = document.getElementById('txResult').value;
   navigator.clipboard.writeText(text).then(() => {
-    const btn = event.currentTarget; btn.textContent = 'Copied';
-    setTimeout(() => btn.textContent = 'Copy', 1500);
+    {% if ja %}const btn = event.currentTarget; btn.textContent = 'コピー済み';{% else %}const btn = event.currentTarget; btn.textContent = 'Copied';{% endif %}
+    {% if ja %}setTimeout(() => btn.textContent = 'コピー', 1500);{% else %}setTimeout(() => btn.textContent = 'Copy', 1500);{% endif %}
   });
 }
 

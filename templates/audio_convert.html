@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Convert to WAV - SBV2 Trainer{% endblock %}
+{% block title %}{% if ja %}音声変換 - SBV2 Trainer{% else %}Convert to WAV - SBV2 Trainer{% endif %}{% endblock %}
 
 {% block head %}
 <style>
@@ -178,10 +178,10 @@
 
 {% block content %}
 <div class="page-header">
-  <div class="page-title">Audio to WAV</div>
+  {% if ja %}<div class="page-title">音声変換 → WAV</div>{% else %}<div class="page-title">Audio to WAV</div>{% endif %}
   <div class="page-desc">
-    Batch-convert mp3 / m4a / ogg / flac and other audio files to WAV.<br>
-    Converted files download automatically.
+    {% if ja %}mp3 / m4a / ogg / flac など各種音声ファイルを WAV に一括変換します。<br>{% else %}Batch-convert mp3 / m4a / ogg / flac and other audio files to WAV.<br>{% endif %}
+    {% if ja %}変換完了したファイルは自動でダウンロードされます。{% else %}Converted files download automatically.{% endif %}
   </div>
 </div>
 
@@ -190,8 +190,8 @@
   <div>
     <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <div class="dz-eq eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="dz-title">Click or drag & drop</div>
-      <div class="dz-sub">Multiple files can be converted at once</div>
+      {% if ja %}<div class="dz-title">クリックまたはドラッグ＆ドロップ</div>{% else %}<div class="dz-title">Click or drag & drop</div>{% endif %}
+      {% if ja %}<div class="dz-sub">複数ファイルまとめて変換できます</div>{% else %}<div class="dz-sub">Multiple files can be converted at once</div>{% endif %}
       <div class="dz-formats">
         <span class="fmt-tag">.mp3</span>
         <span class="fmt-tag">.m4a</span>
@@ -218,40 +218,40 @@
 
   <!-- 右: 設定パネル -->
   <div class="settings-card">
-    <h3>Output</h3>
+    {% if ja %}<h3>出力設定</h3>{% else %}<h3>Output</h3>{% endif %}
 
     <div class="setting-row">
-      <div class="setting-label">Sample rate</div>
+      {% if ja %}<div class="setting-label">サンプルレート</div>{% else %}<div class="setting-label">Sample rate</div>{% endif %}
       <div class="seg-btns" id="sr-btns">
         <button class="seg-btn" onclick="setSR(16000)">16 kHz</button>
         <button class="seg-btn active" onclick="setSR(44100)">44.1 kHz</button>
         <button class="seg-btn" onclick="setSR(48000)">48 kHz</button>
       </div>
       <div class="hint">
-        <strong>16 kHz:</strong> Whisper / speech recognition<br>
-        <strong>44.1 kHz:</strong> SBV2 training and general use (recommended)<br>
-        <strong>48 kHz:</strong> Video and broadcast quality
+        {% if ja %}<strong>16 kHz:</strong> Whisper・音声認識向き<br>{% else %}<strong>16 kHz:</strong> Whisper / speech recognition<br>{% endif %}
+        {% if ja %}<strong>44.1 kHz:</strong> SBV2学習・一般用途（推奨）<br>{% else %}<strong>44.1 kHz:</strong> SBV2 training and general use (recommended)<br>{% endif %}
+        {% if ja %}<strong>48 kHz:</strong> 動画・放送品質{% else %}<strong>48 kHz:</strong> Video and broadcast quality{% endif %}
       </div>
     </div>
 
     <div class="setting-row">
-      <div class="setting-label">Channels</div>
+      {% if ja %}<div class="setting-label">チャンネル</div>{% else %}<div class="setting-label">Channels</div>{% endif %}
       <div class="seg-btns" id="ch-btns">
-        <button class="seg-btn" onclick="setCH(1)">Mono</button>
-        <button class="seg-btn active" onclick="setCH(2)">Stereo</button>
+        {% if ja %}<button class="seg-btn" onclick="setCH(1)">モノラル</button>{% else %}<button class="seg-btn" onclick="setCH(1)">Mono</button>{% endif %}
+        {% if ja %}<button class="seg-btn active" onclick="setCH(2)">ステレオ</button>{% else %}<button class="seg-btn active" onclick="setCH(2)">Stereo</button>{% endif %}
       </div>
       <div class="hint">
-        Either mono or stereo works for SBV2 training.<br>
-        Audio is resampled automatically after slicing.
+        {% if ja %}SBV2学習ではモノラル・ステレオどちらでも可。<br>{% else %}Either mono or stereo works for SBV2 training.<br>{% endif %}
+        {% if ja %}スライス後に自動リサンプリングされます。{% else %}Audio is resampled automatically after slicing.{% endif %}
       </div>
     </div>
 
     <div class="run-area">
       <button class="btn-convert" id="convert-btn" disabled onclick="startConvert()">
-        Convert
+        {% if ja %}変換開始{% else %}Convert{% endif %}
       </button>
       <div class="result-hint" id="result-hint" style="display:none;">
-        Converted files<br>download automatically
+        {% if ja %}変換完了したファイルは<br>自動でダウンロードされます{% else %}Converted files<br>download automatically{% endif %}
       </div>
     </div>
   </div>
@@ -311,9 +311,9 @@ function updateBtn() {
   const btn = document.getElementById('convert-btn');
   btn.disabled = selectedFiles.length === 0 || isRunning;
   if (selectedFiles.length > 0)
-    btn.textContent = `Convert ${selectedFiles.length} files`;
+    {% if ja %}btn.textContent = `${selectedFiles.length} ファイルを変換`;{% else %}btn.textContent = `Convert ${selectedFiles.length} files`;{% endif %}
   else
-    btn.textContent = 'Convert';
+    {% if ja %}btn.textContent = '変換開始';{% else %}btn.textContent = 'Convert';{% endif %}
 }
 
 // ── ファイルリスト描画 ───────────────────────────────────────────────────────
@@ -338,8 +338,8 @@ function renderFileList() {
         <div class="file-size">${ext} · ${fmtSize(f.size)}</div>
         <div class="file-err" id="fe-${i}"></div>
       </div>
-      <span class="status-badge st-waiting" id="fs-${i}">Waiting</span>
-      <button class="btn-remove" onclick="removeFile(${i})" title="Remove">×</button>`;
+      {% if ja %}<span class="status-badge st-waiting" id="fs-${i}">待機中</span>{% else %}<span class="status-badge st-waiting" id="fs-${i}">Waiting</span>{% endif %}
+      {% if ja %}<button class="btn-remove" onclick="removeFile(${i})" title="削除">×</button>`;{% else %}<button class="btn-remove" onclick="removeFile(${i})" title="Remove">×</button>`;{% endif %}
     wrap.appendChild(div);
   });
 }
@@ -351,10 +351,10 @@ function setFileStatus(i, state, msg) {
   if (!item) return;
   item.className = `file-item ${state}`;
   const MAP = {
-    waiting: ['st-waiting', 'Waiting'],
-    running: ['st-running', 'Converting'],
-    done:    ['st-done',    'Done'],
-    error:   ['st-error',   'Error'],
+    {% if ja %}waiting: ['st-waiting', '待機中'],{% else %}waiting: ['st-waiting', 'Waiting'],{% endif %}
+    {% if ja %}running: ['st-running', '変換中'],{% else %}running: ['st-running', 'Converting'],{% endif %}
+    {% if ja %}done:    ['st-done',    '完了'],{% else %}done:    ['st-done',    'Done'],{% endif %}
+    {% if ja %}error:   ['st-error',   'エラー'],{% else %}error:   ['st-error',   'Error'],{% endif %}
   };
   const [cls, label] = MAP[state] || MAP.waiting;
   badge.className = `status-badge ${cls}`;
