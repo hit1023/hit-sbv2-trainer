@@ -92,15 +92,15 @@
     width: 100%;
     margin-top: 1.1rem;
     padding: 0.75rem;
-    background: linear-gradient(135deg, #cc2222, #ff4444);
+    background: var(--grad);
     border: none;
     border-radius: 10px;
-    color: #fff;
+    color: var(--on-accent);
     font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
     transition: opacity 0.2s;
-    box-shadow: 0 2px 16px rgba(200,40,40,0.3);
+    box-shadow: 0 2px 16px rgba(var(--accent-rgb),0.3);
   }
   #start-btn:hover:not(:disabled) { opacity: 0.88; }
   #start-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
@@ -145,7 +145,7 @@
   }
   .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #cc2222, #ff6b6b);
+    background: var(--grad);
     border-radius: 2px;
     width: 0%;
     transition: width 0.4s;
@@ -167,7 +167,7 @@
     padding: 0.7rem;
     width: 100%;
     background: var(--success-bg);
-    border: 1px solid rgba(74,222,128,0.3);
+    border: 1px solid rgba(111,220,140,0.3);
     border-radius: 10px;
     color: var(--success);
     font-size: 0.9rem;
@@ -175,7 +175,7 @@
     cursor: pointer;
     transition: background 0.15s;
   }
-  .dl-btn:hover { background: rgba(74,222,128,0.2); }
+  .dl-btn:hover { background: rgba(111,220,140,0.2); }
 
   /* クッキー設定 */
   .cookie-card {
@@ -251,7 +251,7 @@
     background: var(--grad);
     border: none;
     border-radius: 8px;
-    color: #fff;
+    color: var(--on-accent);
     font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
@@ -262,7 +262,7 @@
   .cookie-del-btn {
     padding: 0.5rem 0.75rem;
     background: var(--danger-bg);
-    border: 1px solid rgba(248,113,113,0.25);
+    border: 1px solid rgba(255,92,133,0.25);
     border-radius: 8px;
     color: var(--danger);
     font-size: 0.82rem;
@@ -322,16 +322,16 @@
 {% block content %}
 <div class="yt-wrap">
   <div class="page-head">
-    <h2>▶ YouTube → WAV</h2>
-    <p>YouTube の URL を入力するとバックグラウンドで変換し、完了後にダウンロードできます</p>
+    <h2>YouTube → WAV</h2>
+    <p>Enter a YouTube URL. It converts in the background and you can download when it finishes.</p>
   </div>
 
   <!-- 入力カード -->
   <div class="yt-card">
-    <div class="yt-card-title">🔗 変換設定</div>
+    <div class="yt-card-title">Settings</div>
 
     <div class="url-row">
-      <span class="url-icon">▶</span>
+      <span class="url-icon">URL</span>
       <input type="text" id="url-input"
              placeholder="https://www.youtube.com/watch?v=..."
              onkeydown="if(event.key==='Enter') startJob()">
@@ -339,23 +339,23 @@
 
     <div class="settings-row">
       <div>
-        <label>サンプルレート</label>
+        <label>Sample rate</label>
         <select id="sr">
-          <option value="16000">16 kHz（音声認識向け）</option>
-          <option value="44100" selected>44.1 kHz（標準）</option>
-          <option value="48000">48 kHz（高音質）</option>
+          <option value="16000">16 kHz (speech recognition)</option>
+          <option value="44100" selected>44.1 kHz (standard)</option>
+          <option value="48000">48 kHz (high quality)</option>
         </select>
       </div>
       <div>
-        <label>チャンネル</label>
+        <label>Channels</label>
         <select id="ch">
-          <option value="1">モノラル</option>
-          <option value="2" selected>ステレオ</option>
+          <option value="1">Mono</option>
+          <option value="2" selected>Stereo</option>
         </select>
       </div>
     </div>
 
-    <button id="start-btn" onclick="startJob()">変換ジョブを開始</button>
+    <button id="start-btn" onclick="startJob()">Start conversion</button>
   </div>
 
   <!-- クッキー設定 -->
@@ -363,28 +363,28 @@
     <div class="cookie-summary">
       <div class="cookie-summary-left">
         <span class="cookie-dot ng" id="cookie-dot"></span>
-        <span id="cookie-label">YouTube クッキー未設定（ボット検出が出る場合は設定してください）</span>
+        <span id="cookie-label">No YouTube cookies (set them if bot detection appears)</span>
       </div>
-      <button class="cookie-toggle-btn" onclick="toggleCookiePanel()">▼ 設定</button>
+      <button class="cookie-toggle-btn" onclick="toggleCookiePanel()">Configure</button>
     </div>
     <div class="cookie-body" id="cookie-body">
       <div class="cookie-hint">
-        YouTube のボット検出を回避するには、ブラウザからエクスポートした
-        <code>cookies.txt</code>（Netscape形式）をアップロードしてください。<br>
-        Chrome 拡張:
+        To get past YouTube bot detection, upload a
+        <code>cookies.txt</code> (Netscape format) exported from your browser.<br>
+        Chrome extension:
         <a href="https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc" target="_blank">Get cookies.txt LOCALLY</a>
-        → YouTube にログイン後、エクスポート
+        → sign in to YouTube, then export
       </div>
       <div class="cookie-file-row">
         <label class="cookie-file-label" id="cookie-file-label" for="cookie-file-input">
-          ファイルを選択...
+          Choose file...
         </label>
         <input type="file" id="cookie-file-input" accept=".txt" style="display:none"
                onchange="onCookieFileChange()">
         <button class="cookie-upload-btn" id="cookie-upload-btn"
-                onclick="uploadCookies()" disabled>アップロード</button>
+                onclick="uploadCookies()" disabled>Upload</button>
         <button class="cookie-del-btn" id="cookie-del-btn"
-                onclick="deleteCookies()">🗑 削除</button>
+                onclick="deleteCookies()">Delete</button>
       </div>
       <div class="cookie-status-msg" id="cookie-status-msg"></div>
     </div>
@@ -394,19 +394,19 @@
   <div class="job-status-card" id="job-card">
     <div class="status-header">
       <span class="status-dot" id="status-dot"></span>
-      <span class="status-label" id="status-label">待機中...</span>
+      <span class="status-label" id="status-label">Waiting...</span>
     </div>
     <div class="status-job-id" id="status-job-id"></div>
     <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
     <div class="error-text" id="error-text"></div>
     <button class="dl-btn" id="dl-btn" style="display:none;" onclick="downloadCurrent()">
-      📥 WAV をダウンロード
+      Download WAV
     </button>
   </div>
 
   <!-- 履歴 -->
   <div class="history-card" id="history-card">
-    <div class="history-header">変換履歴</div>
+    <div class="history-header">History</div>
     <div id="history-list"></div>
   </div>
 </div>
@@ -431,11 +431,11 @@
       const delBtn = document.getElementById('cookie-del-btn');
       if (data.exists) {
         dot.className = 'cookie-dot ok';
-        label.textContent = `YouTube クッキー設定済み（${data.updated_at} 更新）`;
+        label.textContent = `YouTube cookies set (updated ${data.updated_at})`;
         delBtn.classList.add('show');
       } else {
         dot.className = 'cookie-dot ng';
-        label.textContent = 'YouTube クッキー未設定（ボット検出が出る場合は設定してください）';
+        label.textContent = 'No YouTube cookies (set them if bot detection appears)';
         delBtn.classList.remove('show');
       }
     } catch(_) {}
@@ -457,34 +457,34 @@
     const btn = document.getElementById('cookie-upload-btn');
     const msg = document.getElementById('cookie-status-msg');
     btn.disabled = true;
-    btn.textContent = '送信中...';
+    btn.textContent = 'Uploading...';
     const form = new FormData();
     form.append('file', input.files[0]);
     try {
       const res = await fetch('/api/youtube/cookies', { method: 'POST', body: form });
       if (!res.ok) { const e = await res.json(); throw new Error(e.detail); }
-      msg.textContent = '✓ アップロード完了';
+      msg.textContent = 'Uploaded';
       msg.className = 'cookie-status-msg ok';
       await loadCookieStatus();
     } catch(e) {
-      msg.textContent = '✗ ' + e.message;
+      msg.textContent = 'Failed: ' + e.message;
       msg.className = 'cookie-status-msg error';
     } finally {
       btn.disabled = false;
-      btn.textContent = 'アップロード';
+      btn.textContent = 'Upload';
     }
   }
 
   async function deleteCookies() {
-    if (!confirm('cookies.txt を削除しますか？')) return;
+    if (!confirm('Delete cookies.txt?')) return;
     const msg = document.getElementById('cookie-status-msg');
     try {
       await fetch('/api/youtube/cookies', { method: 'DELETE' });
-      msg.textContent = '削除しました';
+      msg.textContent = 'Deleted';
       msg.className = 'cookie-status-msg ok';
       await loadCookieStatus();
     } catch(e) {
-      msg.textContent = '✗ ' + e.message;
+      msg.textContent = 'Failed: ' + e.message;
       msg.className = 'cookie-status-msg error';
     }
   }
@@ -493,13 +493,13 @@
     const url = document.getElementById('url-input').value.trim();
     const sr  = parseInt(document.getElementById('sr').value);
     const ch  = parseInt(document.getElementById('ch').value);
-    if (!url) { alert('URL を入力してください'); return; }
+    if (!url) { alert('Enter a URL'); return; }
 
     const btn = document.getElementById('start-btn');
     btn.disabled = true;
     document.getElementById('dl-btn').style.display = 'none';
     document.getElementById('error-text').textContent = '';
-    showStatus('pending', 'ジョブを送信中...', null);
+    showStatus('pending', 'Submitting job...', null);
 
     try {
       const res = await fetch('/api/youtube/jobs', {
@@ -507,14 +507,14 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, sample_rate: sr, channels: ch }),
       });
-      if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'エラー'); }
+      if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Error'); }
       const job = await res.json();
       currentJobId = job.id;
       jobHistory.unshift({ id: job.id, url, status: 'pending' });
       renderHistory();
       startPolling(job.id);
     } catch(e) {
-      showStatus('error', 'エラー', e.message);
+      showStatus('error', 'Error', e.message);
       btn.disabled = false;
     }
   }
@@ -536,17 +536,17 @@
       if (jobId !== currentJobId) return;
 
       if (job.status === 'pending') {
-        showStatus('pending', 'キュー待ち...', null);
+        showStatus('pending', 'Queued...', null);
       } else if (job.status === 'running') {
-        showStatus('running', '変換中...', null);
+        showStatus('running', 'Converting...', null);
       } else if (job.status === 'done') {
         clearInterval(pollTimer);
-        showStatus('done', '変換完了！', null);
+        showStatus('done', 'Conversion complete', null);
         document.getElementById('dl-btn').style.display = '';
         document.getElementById('start-btn').disabled = false;
       } else if (job.status === 'error') {
         clearInterval(pollTimer);
-        showStatus('error', 'エラーが発生しました', job.error);
+        showStatus('error', 'Something went wrong', job.error);
         document.getElementById('start-btn').disabled = false;
       }
     } catch(_) {}
@@ -580,12 +580,12 @@
   function renderHistory() {
     if (jobHistory.length === 0) return;
     document.getElementById('history-card').classList.add('visible');
-    const labels = { pending:'待機', running:'変換中', done:'完了', error:'エラー' };
+    const labels = { pending:'Queued', running:'Converting', done:'Done', error:'Error' };
     document.getElementById('history-list').innerHTML = jobHistory.map(j => `
       <div class="history-item">
         <span class="h-badge ${j.status}">${labels[j.status] || j.status}</span>
         <span class="history-url" title="${j.url}">${j.url}</span>
-        ${j.status === 'done' ? `<span class="h-dl" onclick="triggerDownload('${j.id}')">📥 DL</span>` : ''}
+        ${j.status === 'done' ? `<span class="h-dl" onclick="triggerDownload('${j.id}')">DL</span>` : ''}
       </div>
     `).join('');
   }

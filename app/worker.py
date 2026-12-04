@@ -142,8 +142,8 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         notifier.notify_completed(job.id, job.model_name, mos)
 
         # NOTE: SBV2サーバーの再起動は自動では行いません。
-        # ナビの「🔄 SBV2再起動」ボタンから手動で実行してください。
-        log("[info] モデル一覧を反映するには、ナビの「🔄 SBV2再起動」ボタンを押してください。\n")
+        # ナビの「Restart SBV2」ボタンから手動で実行してください。
+        log("[info] モデル一覧を反映するには、ナビの「Restart SBV2」ボタンを押してください。\n")
 
     except Exception as e:
         err = traceback.format_exc()

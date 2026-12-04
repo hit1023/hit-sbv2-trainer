@@ -4,228 +4,159 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}SBV2 Trainer{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script>
+    // ページごとにアクセント色を変える（Aivis Studio と同じ考え方）
+    document.documentElement.dataset.page =
+      location.pathname.startsWith('/jobs/new') ? 'new' : (location.pathname.split('/')[1] || 'jobs');
+  </script>
   <style>
     /* ─── Design Tokens ─── */
     :root {
-      --bg:           #0d0e17;
-      --surface:      #13141f;
-      --card:         #191a2c;
-      --card-hover:   #1e1f33;
-      --border:       rgba(255,255,255,0.07);
-      --border-light: rgba(255,255,255,0.12);
-      --primary:      #7c5cfc;
-      --primary-2:    #5c8dfc;
-      --grad:         linear-gradient(135deg, #7c5cfc 0%, #5c8dfc 100%);
-      --grad-h:       linear-gradient(135deg, #8d6dfd 0%, #6d9efd 100%);
-      --text:         #e2e2f0;
-      --text-sub:     #9494b8;
-      --text-muted:   #5a5a80;
-      --success:      #4ade80;
-      --success-bg:   rgba(74,222,128,0.1);
-      --warning:      #fb923c;
-      --warning-bg:   rgba(251,146,60,0.1);
-      --danger:       #f87171;
-      --danger-bg:    rgba(248,113,113,0.1);
-      --info:         #60a5fa;
-      --info-bg:      rgba(96,165,250,0.1);
-      --purple:       #c084fc;
-      --purple-bg:    rgba(192,132,252,0.1);
-      --teal:         #2dd4bf;
-      --teal-bg:      rgba(45,212,191,0.1);
+      --bg: #0b0a09;
+      --card: #131110;
+      --card-hover: #181513;
+      --surface: #1b1816;
+      --surface2: #1b1816;
+      --border: #3a322a;
+      --border-light: #52473b;
+      --brand1: #f6f0e6;
+      --brand2: #b8aa92;
+      --accent: #2ee6d6;
+      --accent2: #17a2c8;
+      --accent-rgb: 46,230,214;
+      --accent2-rgb: 23,162,200;
+      --on-accent: #06191b;
+      --primary: var(--accent);
+      --primary-2: var(--accent2);
+      --grad: linear-gradient(135deg, var(--accent), var(--accent2));
+      --text: #f1ece4;
+      --text-sub: #bfb4a5;
+      --text-muted: #8c8173;
+      --success: #6fdc8c;  --success-bg: rgba(111,220,140,0.10);
+      --warning: #ffb23f;  --warning-bg: rgba(255,178,63,0.10);
+      --danger: #ff5c85;   --danger-bg: rgba(255,92,133,0.09);
+      --error: #ff5c85;
+      --info: #6cc8e6;     --info-bg: rgba(108,200,230,0.10);
+      --purple: #d0a8ff;   --purple-bg: rgba(208,168,255,0.10);
+      --teal: var(--accent); --teal-bg: rgba(var(--accent-rgb),0.10);
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --display: 'Syne', 'Noto Sans JP', sans-serif;
     }
+    html[data-page="new"]           { --accent:#6fdc8c; --accent2:#2fb8a0; --accent-rgb:111,220,140; --accent2-rgb:47,184,160; }
+    html[data-page="merge-models"]  { --accent:#ffb23f; --accent2:#ff7a3a; --accent-rgb:255,178,63;  --accent2-rgb:255,122,58; }
+    html[data-page="models"]        { --accent:#b8e04a; --accent2:#5fd68a; --accent-rgb:184,224,74;  --accent2-rgb:95,214,138; }
+    html[data-page="audio-convert"] { --accent:#ff7fa5; --accent2:#ff5a7a; --accent-rgb:255,127,165; --accent2-rgb:255,90,122; }
+    html[data-page="youtube"]       { --accent:#ff6b57; --accent2:#ffa63d; --accent-rgb:255,107,87;  --accent2-rgb:255,166,61; }
+    html[data-page="convert"]       { --accent:#d0c4b0; --accent2:#a89a86; --accent-rgb:208,196,176; --accent2-rgb:168,154,134; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
     body {
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Noto Sans JP', sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
-    a { color: var(--info); text-decoration: none; }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(var(--accent-rgb),0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb),0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: -1;
+    }
+    a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
     /* ─── Header ─── */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(13,14,23,0.92);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
-    .header-inner {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 1.5rem;
-      height: 54px;
-      display: flex;
-      align-items: center;
-      gap: 2rem;
-    }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      text-decoration: none;
-      flex-shrink: 0;
-    }
+    header, .container { max-width: 980px; margin: 0 auto; }
+    header { padding: 2.6rem 1.5rem 0; position: relative; z-index: 100; }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .logo { display: flex; align-items: center; gap: 1rem; }
     .logo:hover { text-decoration: none; }
-    .logo-icon { font-size: 1.25rem; line-height: 1; }
+    .logo-mark {
+      width: 52px; height: 52px; flex: none; border-radius: 15px;
+      background: linear-gradient(var(--card), var(--card)) padding-box,
+                  linear-gradient(135deg, var(--brand1), var(--brand2)) border-box;
+      border: 1.5px solid transparent;
+      display: flex; align-items: center; justify-content: center; gap: 3.5px;
+      box-shadow: 0 0 22px rgba(246,240,230,.10), inset 0 0 14px rgba(246,240,230,.06);
+    }
+    .eq i {
+      width: 3.5px; border-radius: 3px;
+      background: linear-gradient(180deg, var(--brand1), var(--brand2));
+      animation: wave 1.6s ease-in-out infinite;
+    }
+    .eq i:nth-child(1) { height: 12px; }
+    .eq i:nth-child(2) { height: 24px; animation-delay: -.25s; }
+    .eq i:nth-child(3) { height: 32px; animation-delay: -.5s; }
+    .eq i:nth-child(4) { height: 20px; animation-delay: -.75s; }
+    .eq i:nth-child(5) { height: 10px; animation-delay: -1s; }
+    @keyframes wave { 0%,100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
     .logo-text {
-      font-size: 1rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      background: var(--grad);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      font-family: var(--display); font-size: 2rem; font-weight: 800; line-height: 1;
+      letter-spacing: .14em; display: flex; align-items: baseline; gap: .5em;
     }
+    .logo-text .w1 { background: linear-gradient(100deg, var(--brand1), var(--brand2) 70%);
+      -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .logo-text .w2 { font-weight: 400; color: var(--text); letter-spacing: .32em; font-size: .62em; opacity: .85; }
+    .sub-row { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; margin-top: .75rem;
+      font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; color: var(--text-muted); text-transform: uppercase; }
+    .pill {
+      font: inherit; letter-spacing: .06em; color: var(--text-muted); background: none;
+      border: 1px solid var(--border); border-radius: 99px; padding: .18rem .7rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: .45rem; text-transform: none;
+    }
+    .pill:hover { color: var(--text); border-color: var(--border-light); text-decoration: none; }
+    .head-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+    .head-actions .pill { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; padding: .35rem .8rem; }
+    .head-actions .restart:hover { color: var(--warning); border-color: var(--warning); }
+    .head-actions .pill:disabled { opacity: .5; cursor: not-allowed; }
 
-    /* ─── Nav ─── */
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 0.1rem;
-      margin-left: auto;
-    }
+    /* ─── Tabs ─── */
+    nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1.8rem; border-bottom: 1px solid var(--border); }
     .nav-link {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.35rem 0.8rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--text-sub);
-      text-decoration: none;
-      transition: color 0.15s, background 0.15s;
-      white-space: nowrap;
-      cursor: pointer;
-      border: none;
-      background: none;
+      font-family: var(--display); font-size: .82rem; font-weight: 600; letter-spacing: .08em;
+      color: var(--text-muted); padding: .6rem .95rem; border-bottom: 2px solid transparent;
+      margin-bottom: -1px; transition: color .2s, border-color .2s; white-space: nowrap;
     }
-    .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); text-decoration: none; }
-    .nav-link.active { color: var(--text); }
-    .nav-restart-btn {
-      background: rgba(251,146,60,0.1);
-      border: 1px solid rgba(251,146,60,0.25) !important;
-      color: var(--warning) !important;
-    }
-    .nav-restart-btn:hover { background: rgba(251,146,60,0.2) !important; }
-    .nav-restart-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .nav-link.active::after {
-      content: '';
-      position: absolute;
-      bottom: -1px;
-      left: 0.5rem;
-      right: 0.5rem;
-      height: 2px;
-      background: var(--grad);
-      border-radius: 2px 2px 0 0;
-    }
+    .nav-link:hover { color: var(--text); text-decoration: none; }
+    .nav-link.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-    /* ドロップダウン */
-    .nav-dropdown { position: relative; }
-    .nav-dropdown > .nav-link .caret {
-      font-size: 0.65rem;
-      transition: transform 0.15s;
-      opacity: 0.6;
-    }
-    .nav-dropdown:hover > .nav-link .caret { transform: rotate(180deg); }
-    .nav-dropdown-menu {
-      position: absolute;
-      top: 100%;
-      right: 0;
-      min-width: 170px;
-      /* padding-top で視覚的な隙間を作りつつホバー領域を途切れさせない */
-      padding: 6px 0 0 0;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-4px);
-      transition: opacity 0.15s, transform 0.15s;
-    }
-    .nav-dropdown-menu-inner {
-      background: var(--card);
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      padding: 0.4rem;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
-    }
-    .nav-dropdown:hover .nav-dropdown-menu {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
-    }
-    .nav-dropdown-menu a {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.55rem 0.8rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      color: var(--text-sub);
-      text-decoration: none;
-      transition: all 0.1s;
-    }
-    .nav-dropdown-menu a:hover { background: rgba(255,255,255,0.07); color: var(--text); }
-    .nav-dropdown-menu .sep {
-      height: 1px;
-      background: var(--border);
-      margin: 0.3rem 0.4rem;
-    }
-
-    /* ─── Container ─── */
-    .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .container { padding: 1.8rem 1.5rem 4rem; }
 
     /* ─── Buttons ─── */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.45rem 1.1rem;
-      border-radius: 8px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: all 0.15s;
-      text-decoration: none;
-      white-space: nowrap;
-      line-height: 1.4;
+      display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+      padding: .55rem 1.3rem; border-radius: 10px; border: 1px solid transparent;
+      font-family: var(--display); font-size: .84rem; font-weight: 600; letter-spacing: .03em;
+      cursor: pointer; transition: all .15s; text-decoration: none; white-space: nowrap; line-height: 1.4;
     }
     .btn:hover { text-decoration: none; }
-    .btn-primary {
-      background: var(--grad);
-      color: #fff;
-      box-shadow: 0 2px 16px rgba(124,92,252,0.3);
-    }
-    .btn-primary:hover { background: var(--grad-h); box-shadow: 0 4px 24px rgba(124,92,252,0.5); }
-    .btn-danger {
-      background: var(--danger-bg);
-      color: var(--danger);
-      border: 1px solid rgba(248,113,113,0.25);
-    }
-    .btn-danger:hover { background: rgba(248,113,113,0.2); }
-    .btn-secondary {
-      background: rgba(255,255,255,0.06);
-      color: var(--text-sub);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+    .btn-primary { background: var(--grad); color: var(--on-accent); }
+    .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 0 22px rgba(var(--accent-rgb),.3); }
+    .btn-danger { background: transparent; color: var(--danger); border-color: rgba(255,92,133,.35); }
+    .btn-danger:hover { background: var(--danger-bg); }
+    .btn-secondary { background: transparent; color: var(--text-sub); border-color: var(--border); }
+    .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
 
     /* ─── Badges ─── */
     .badge {
       display: inline-block;
-      padding: 0.15rem 0.65rem;
+      font-family: var(--mono);
+      border: 1px solid currentColor;
+      padding: 0.1rem 0.65rem;
       border-radius: 9999px;
       font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.03em;
     }
-    .badge-pending      { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+    .badge-pending      { background: var(--warning-bg);  color: var(--warning); }
     .badge-uploading    { background: var(--info-bg);    color: var(--info); }
     .badge-slicing      { background: var(--info-bg);    color: var(--info); }
     .badge-transcribing { background: var(--info-bg);    color: var(--info); }
@@ -235,65 +166,90 @@
     .badge-merging      { background: var(--purple-bg);  color: var(--purple); }
     .badge-completed    { background: var(--success-bg); color: var(--success); }
     .badge-failed       { background: var(--danger-bg);  color: var(--danger); }
-    .badge-cancelled    { background: rgba(255,255,255,0.06); color: var(--text-muted); }
+    .badge-cancelled    { background: rgba(241,236,228,0.06); color: var(--text-muted); }
     .badge-waiting_edit { background: var(--warning-bg); color: var(--warning); }
     .badge-resuming     { background: var(--info-bg);    color: var(--info); }
   </style>
   {% block head %}{% endblock %}
+  <style>
+    /* ─── 全ページ共通の仕上げ（各ページの <style> より後に読ませる） ─── */
+    .page-title, .form-title, .job-title, .page-head h2, .merge-title {
+      font-family: var(--display); font-weight: 800; letter-spacing: .06em;
+    }
+    .card, .panel, .yt-card, .history-card, .job-status-card, .cookie-card, .settings-card, .form-card,
+    .jobs-table-wrap, .dir-card, .meta-item, .esd-panel, .file-list-wrap, .result-card, .error-card, .modal, .empty {
+      border-radius: 16px;
+    }
+    .card-title, .yt-card-title, .panel h3, .settings-card h3, .esd-panel h3, .section-label,
+    .field > label, .meta-item .label, th {
+      font-family: var(--mono); font-size: .7rem; font-weight: 500;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted);
+    }
+    .card-title::before, .yt-card-title::before, .panel h3::before, .settings-card h3::before,
+    .esd-panel h3::before, .section-label::before, .field > label::before, .page-title::before,
+    .form-title::before, .merge-title::before, .page-head h2::before {
+      content: '//'; color: var(--accent); margin-right: .55em; font-family: var(--mono); font-weight: 500;
+    }
+    .meta-item .value { font-family: var(--mono); font-weight: 500; }
+    input[type=text], input[type=number], input[type=password], input[type=url], select, textarea {
+      font-family: 'Noto Sans JP', sans-serif; border-radius: 10px;
+    }
+    input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); }
+    button:focus-visible, a:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+    input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+    /* ドロップゾーン用の小さなイコライザー */
+    .dz-eq { display: flex; align-items: center; justify-content: center; gap: 4px; height: 36px; margin-bottom: .6rem; }
+    .dz-eq i { background: var(--accent); opacity: .8; }
+    input[type=number].param-val { width: 64px; padding: .35rem .3rem; text-align: center; font-family: var(--mono); font-size: .8rem; }
+    .yt-wrap, .cv-wrap { margin-left: auto; margin-right: auto; }
+    @media (max-width: 640px) {
+      header { padding: 1.4rem 1rem 0; }
+      .brand-row { flex-direction: column; align-items: flex-start; }
+      .logo-text { font-size: 1.5rem; }
+      .container { padding: 1.2rem 1rem 3rem; }
+      .jobs-table-wrap { overflow-x: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { .eq i { animation: none; } }
+  </style>
 </head>
 <body>
   <header>
-    <div class="header-inner">
-      <a href="/" class="logo">
-        <span class="logo-icon">🎙</span>
-        <span class="logo-text">SBV2 Trainer</span>
-      </a>
-      <span title="クリックでコピー" style="font-size:0.67rem; color:var(--text-muted); font-family:monospace; background:rgba(255,255,255,0.04); padding:0.18rem 0.55rem; border-radius:4px; border:1px solid var(--border); flex-shrink:0; cursor:pointer; transition:color 0.15s;"
-        onclick="navigator.clipboard.writeText(this.textContent.trim()).then(()=>{this.textContent='✓ copied';this.style.color='var(--success)';setTimeout(()=>{this.textContent='{{ app_version }}';this.style.color='';},1500)})">{{ app_version }}</span>
-      <nav>
-        <a href="/" class="nav-link">ジョブ一覧</a>
-        <a href="/jobs/new" class="nav-link">＋ 新規ジョブ</a>
-        <a href="/merge-models" class="nav-link">🔀 マージ</a>
-        <div class="nav-dropdown">
-          <span class="nav-link">🔧 ツール <span class="caret">▼</span></span>
-          <div class="nav-dropdown-menu">
-            <div class="nav-dropdown-menu-inner">
-              <a href="/models">📦 モデル管理</a>
-              <div class="sep"></div>
-              <a href="/audio-convert">🎵 音声変換 → WAV</a>
-              <div class="sep"></div>
-              <a href="/youtube">▶ YouTube → WAV</a>
-              <div class="sep"></div>
-              <a href="/convert">🔄 AIVM変換</a>
-            </div>
-          </div>
+    <div class="brand-row">
+      <div>
+        <a href="/" class="logo">
+          <span class="logo-mark eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="logo-text"><span class="w1">SBV2</span><span class="w2">TRAINER</span></span>
+        </a>
+        <div class="sub-row">
+          <span>Voice model training · Style-Bert-VITS2</span>
+          <button type="button" class="pill" title="Click to copy"
+            onclick="navigator.clipboard.writeText('{{ app_version }}').then(()=>{this.textContent='copied';setTimeout(()=>{this.textContent='{{ app_version }}';},1500)})">{{ app_version }}</button>
         </div>
-        <div class="nav-dropdown">
-          <span class="nav-link">🖥 サーバー <span class="caret">▼</span></span>
-          <div class="nav-dropdown-menu">
-            <div class="nav-dropdown-menu-inner">
-              <a href="https://sbv2.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">
-                ✏️ Editor <span style="font-size:0.65rem;opacity:0.5;margin-left:auto;">↗</span>
-              </a>
-              <div class="sep"></div>
-              <a href="https://sbv2-app.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">
-                🎵 App <span style="font-size:0.65rem;opacity:0.5;margin-left:auto;">↗</span>
-              </a>
-            </div>
-          </div>
-        </div>
-        <button class="nav-link nav-restart-btn" id="restart-btn" onclick="restartSBV2()" title="SBV2サーバーを再起動してモデル一覧をリロード">
-          🔄 SBV2再起動
-        </button>
-        <a href="/health" class="nav-link" target="_blank">ヘルス</a>
-      </nav>
+      </div>
+      <div class="head-actions">
+        <a class="pill" href="https://sbv2.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">Editor</a>
+        <a class="pill" href="https://sbv2-app.mnet.mscmnstr.xyz/" target="_blank" rel="noopener">App</a>
+        <a class="pill" href="/health" target="_blank">Health</a>
+        <button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="Restart the SBV2 server and reload the model list">Restart SBV2</button>
+      </div>
     </div>
+    <nav>
+      <a href="/" class="nav-link" data-nav="jobs">JOBS</a>
+      <a href="/jobs/new" class="nav-link" data-nav="new">NEW JOB</a>
+      <a href="/merge-models" class="nav-link" data-nav="merge-models">MERGE</a>
+      <a href="/models" class="nav-link" data-nav="models">MODELS</a>
+      <a href="/audio-convert" class="nav-link" data-nav="audio-convert">TO WAV</a>
+      <a href="/youtube" class="nav-link" data-nav="youtube">YOUTUBE</a>
+      <a href="/convert" class="nav-link" data-nav="convert">AIVM</a>
+    </nav>
   </header>
   <div class="container">
     {% block content %}{% endblock %}
   </div>
 
 <script>
+document.querySelector(`[data-nav="${document.documentElement.dataset.page}"]`)?.classList.add('active');
+
 // ── ローカル日時フォーマット ──────────────────────────────────────────────────
 // <time class="ts-local" data-ts="ISO8601"> をブラウザのタイムゾーン・ロケールで表示
 (function formatLocalTimes() {
@@ -317,22 +273,22 @@
 
 async function restartSBV2() {
   const btn = document.getElementById('restart-btn');
-  if (!confirm('SBV2サーバー（mm-sbv2-sbv2-gpu-1）を再起動します。\n\n⚠️ 再起動中（約1分）はエディタ・Appにアクセスできません。\n⚠️ 学習中のジョブがある場合は実行しないでください。\n\n続けますか？')) return;
+  if (!confirm('Restart the SBV2 server (mm-sbv2-sbv2-gpu-1)?\n\n- Editor and App are unavailable for about a minute.\n- Do not run this while a training job is active.\n\nContinue?')) return;
   btn.disabled = true;
-  btn.textContent = '⏳ 再起動中...';
+  btn.textContent = 'Restarting...';
   try {
     const res = await fetch('/api/sbv2/restart', { method: 'POST' });
     if (!res.ok) throw new Error((await res.json()).detail);
-    btn.textContent = '✓ 完了';
+    btn.textContent = 'Done';
     setTimeout(() => {
-      btn.textContent = '🔄 SBV2再起動';
+      btn.textContent = 'Restart SBV2';
       btn.disabled = false;
     }, 3000);
   } catch(e) {
-    btn.textContent = '✗ エラー';
-    alert('再起動に失敗しました: ' + e.message);
+    btn.textContent = 'Error';
+    alert('Restart failed: ' + e.message);
     setTimeout(() => {
-      btn.textContent = '🔄 SBV2再起動';
+      btn.textContent = 'Restart SBV2';
       btn.disabled = false;
     }, 3000);
   }

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}モデル管理 - SBV2 Trainer{% endblock %}
+{% block title %}Models - SBV2 Trainer{% endblock %}
 
 {% block head %}
 <style>
@@ -39,13 +39,13 @@
     background: var(--primary); border-color: var(--primary);
   }
   .cb-wrap input:checked ~ .cb-box::after {
-    content: '✓'; color: #fff; font-size: 10px; font-weight: 800; line-height: 1;
+    content: '✓'; color: var(--on-accent); font-size: 10px; font-weight: 800; line-height: 1;
   }
   .cb-wrap input:indeterminate ~ .cb-box {
-    background: rgba(124,92,252,0.3); border-color: var(--primary);
+    background: rgba(var(--accent-rgb),0.3); border-color: var(--primary);
   }
   .cb-wrap input:indeterminate ~ .cb-box::after {
-    content: '−'; color: #fff; font-size: 12px; font-weight: 800; line-height: 1;
+    content: '−'; color: var(--on-accent); font-size: 12px; font-weight: 800; line-height: 1;
   }
 
   /* ディレクトリカード */
@@ -55,7 +55,7 @@
     transition: border-color 0.15s;
   }
   .dir-card:hover { border-color: var(--border-light); }
-  .dir-card.has-selection { border-color: rgba(124,92,252,0.35); }
+  .dir-card.has-selection { border-color: rgba(var(--accent-rgb),0.35); }
 
   .dir-header {
     display: flex; align-items: center; gap: 0.8rem;
@@ -90,11 +90,11 @@
     display: inline-flex; align-items: center; gap: 0.3rem;
     padding: 0.28rem 0.75rem; border-radius: 6px;
     font-size: 0.78rem; font-weight: 600;
-    border: 1px solid rgba(96,165,250,0.25);
+    border: 1px solid rgba(108,200,230,0.25);
     background: var(--info-bg); color: var(--info);
     text-decoration: none; transition: all 0.15s; white-space: nowrap;
   }
-  .btn-dl:hover { background: rgba(96,165,250,0.18); border-color: rgba(96,165,250,0.4); text-decoration: none; }
+  .btn-dl:hover { background: rgba(108,200,230,0.18); border-color: rgba(108,200,230,0.4); text-decoration: none; }
 
   /* ファイル行 */
   .file-list { padding: 0.2rem 0; }
@@ -106,7 +106,7 @@
   }
   .file-row:last-child { border-bottom: none; }
   .file-row:hover { background: rgba(255,255,255,0.025); }
-  .file-row.selected { background: rgba(124,92,252,0.07); }
+  .file-row.selected { background: rgba(var(--accent-rgb),0.07); }
   .file-icon { font-size: 0.9rem; opacity: 0.5; flex-shrink: 0; }
   .file-name {
     flex: 1; font-size: 0.84rem; color: var(--text-sub);
@@ -150,49 +150,51 @@
   }
   .btn-clear-sel:hover { border-color: var(--border-light); color: var(--text); }
   .btn-bulk-del {
-    background: var(--danger-bg); border: 1px solid rgba(248,113,113,0.3);
+    background: var(--danger-bg); border: 1px solid rgba(255,92,133,0.3);
     border-radius: 8px; padding: 0.45rem 1.1rem;
     font-size: 0.85rem; font-weight: 700; color: var(--danger);
     cursor: pointer; transition: all 0.15s;
   }
-  .btn-bulk-del:hover { background: rgba(248,113,113,0.2); }
+  .btn-bulk-del:hover { background: rgba(255,92,133,0.2); }
   .btn-bulk-del:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* エラーバナー */
   .error-banner {
-    background: var(--danger-bg); border: 1px solid rgba(248,113,113,0.25);
+    background: var(--danger-bg); border: 1px solid rgba(255,92,133,0.25);
     border-radius: 10px; padding: 0.75rem 1.1rem; margin-bottom: 1.2rem;
     font-size: 0.84rem; color: var(--danger); display: none;
   }
+  .dir-chevron::before { content: ''; display: block; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+  .file-icon { font-family: var(--mono); font-size: .6rem; color: var(--accent); min-width: 2.6rem; }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="page-title">📦 モデル管理</div>
-    <div class="page-desc">チェックボックスで選択 → まとめて削除できます</div>
+    <div class="page-title">Models</div>
+    <div class="page-desc">Tick the boxes to delete several at once</div>
   </div>
-  <button class="btn btn-secondary" onclick="loadModels()">🔄 更新</button>
+  <button class="btn btn-secondary" onclick="loadModels()">Refresh</button>
 </div>
 
 <div class="error-banner" id="error-banner"></div>
 
 <div class="stats-bar" id="stats-bar" style="display:none;">
-  <div class="stat-chip">モデル数: <strong id="stat-count">—</strong></div>
-  <div class="stat-chip">合計サイズ: <strong id="stat-size">—</strong></div>
-  <div class="stat-chip">フォルダ数: <strong id="stat-dirs">—</strong></div>
+  <div class="stat-chip">Models: <strong id="stat-count">—</strong></div>
+  <div class="stat-chip">Total size: <strong id="stat-size">—</strong></div>
+  <div class="stat-chip">Folders: <strong id="stat-dirs">—</strong></div>
 </div>
 
 <div id="model-list">
-  <div class="loading-row">⏳ モデル一覧を読み込み中...</div>
+  <div class="loading-row">Loading models...</div>
 </div>
 
 <!-- フローティング アクションバー -->
 <div class="action-bar" id="action-bar">
-  <span class="action-count"><strong id="action-count-num">0</strong> 件選択中</span>
-  <button class="btn-clear-sel" onclick="clearSelection()">✕ 選択解除</button>
-  <button class="btn-bulk-del" id="bulk-del-btn" onclick="deleteSelected()">🗑 削除</button>
+  <span class="action-count"><strong id="action-count-num">0</strong> selected</span>
+  <button class="btn-clear-sel" onclick="clearSelection()">Clear</button>
+  <button class="btn-bulk-del" id="bulk-del-btn" onclick="deleteSelected()">Delete</button>
 </div>
 
 <script>
@@ -260,10 +262,10 @@ function updateActionBar() {
 async function deleteSelected() {
   if (selected.size === 0) return;
   const n = selected.size;
-  if (!confirm(`選択した ${n} ファイルを削除しますか？\n\nこの操作は取り消せません。`)) return;
+  if (!confirm(`Delete ${n} selected file(s)?\n\nThis cannot be undone.`)) return;
 
   const btn = document.getElementById('bulk-del-btn');
-  btn.disabled = true; btn.textContent = '⏳ 削除中...';
+  btn.disabled = true; btn.textContent = 'Deleting...';
 
   try {
     const res = await fetch('/api/models/bulk-delete', {
@@ -276,16 +278,16 @@ async function deleteSelected() {
     updateActionBar();
     loadModels();
   } catch(e) {
-    alert('削除に失敗しました: ' + e.message);
+    alert('Delete failed: ' + e.message);
   } finally {
-    btn.disabled = false; btn.textContent = '🗑 削除';
+    btn.disabled = false; btn.textContent = 'Delete';
   }
 }
 
 // ── モデル一覧ロード ─────────────────────────────────────────────────────────
 async function loadModels() {
   document.getElementById('model-list').innerHTML =
-    '<div class="loading-row">⏳ モデル一覧を読み込み中...</div>';
+    '<div class="loading-row">Loading models...</div>';
   document.getElementById('stats-bar').style.display = 'none';
   document.getElementById('error-banner').style.display = 'none';
   selected.clear(); updateActionBar();
@@ -297,9 +299,9 @@ async function loadModels() {
     renderModels(models);
   } catch(e) {
     document.getElementById('error-banner').style.display = 'block';
-    document.getElementById('error-banner').textContent = '⚠ ' + e.message;
+    document.getElementById('error-banner').textContent = e.message;
     document.getElementById('model-list').innerHTML =
-      '<div class="empty-state"><div class="empty-icon">⚠️</div><p>Docker サーバーへの接続を確認してください</p></div>';
+      '<div class="empty-state"><p>Check the connection to the Docker server</p></div>';
   }
 }
 
@@ -314,7 +316,7 @@ function fmtSize(b) {
 function renderModels(models) {
   const container = document.getElementById('model-list');
   if (models.length === 0) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>model_assets/ にモデルファイルが見つかりません</p></div>`;
+    container.innerHTML = `<div class="empty-state"><p>No model files found in model_assets/</p></div>`;
     return;
   }
 
@@ -345,7 +347,7 @@ function renderModels(models) {
     // フォルダ全体チェックボックス
     const dirCbWrap = document.createElement('label');
     dirCbWrap.className = 'cb-wrap';
-    dirCbWrap.title = 'フォルダ内を全選択';
+    dirCbWrap.title = 'Select everything in this folder';
     dirCbWrap.innerHTML = `<input type="checkbox" class="dir-cb"><span class="cb-box"></span>`;
     dirCbWrap.addEventListener('click', e => e.stopPropagation());
     const dirCbInput = dirCbWrap.querySelector('input');
@@ -354,7 +356,7 @@ function renderModels(models) {
     // 折りたたみエリア
     const toggleArea = document.createElement('div');
     toggleArea.className = 'dir-toggle-area';
-    toggleArea.innerHTML = `<span class="dir-icon">📁</span><span class="dir-name">${escHtml(dir)}</span>`;
+    toggleArea.innerHTML = `<span class="dir-name">${escHtml(dir)}</span>`;
     toggleArea.addEventListener('click', () => {
       card.classList.toggle('collapsed');
       fileList.style.display = card.classList.contains('collapsed') ? 'none' : 'block';
@@ -365,11 +367,11 @@ function renderModels(models) {
     meta.className = 'dir-meta';
     meta.innerHTML = `
       <span>${fmtSize(dirSize)}</span>
-      <span class="dir-count">${files.length} ファイル</span>
+      <span class="dir-count">${files.length} files</span>
       <a class="btn-dl" href="/api/models/download?dir=${encodeURIComponent(dir)}"
          download="${escHtml(dir)}.zip"
-         title="フォルダ全体をZIPでダウンロード">⬇ ZIP</a>
-      <span class="dir-chevron">▼</span>`;
+         title="Download the whole folder as ZIP">ZIP</a>
+      <span class="dir-chevron"></span>`;
     meta.querySelector('.btn-dl').addEventListener('click', e => e.stopPropagation());
 
     header.appendChild(dirCbWrap);
@@ -393,10 +395,7 @@ function buildFileRow(f) {
   const row = document.createElement('div');
   row.className = 'file-row';
 
-  const icon = f.name.endsWith('.safetensors') ? '🔷'
-             : f.name.endsWith('.npy')          ? '📊'
-             : f.name.endsWith('.json')         ? '📄'
-             : '📎';
+  const icon = f.name.split('.').pop().slice(0, 4).toUpperCase();
 
   // チェックボックス
   const cbWrap = document.createElement('label');

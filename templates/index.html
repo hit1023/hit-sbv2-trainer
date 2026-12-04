@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}ジョブ一覧 - SBV2 Trainer{% endblock %}
+{% block title %}Jobs - SBV2 Trainer{% endblock %}
 
 {% block head %}
 <style>
@@ -72,13 +72,13 @@
 
 {% block content %}
 <div class="page-header">
-  <h2 class="page-title">ジョブ一覧</h2>
+  <h2 class="page-title">Jobs</h2>
   <div style="display:flex; gap:0.75rem; align-items:center;">
     <span class="docker-pill {{ 'ok' if docker_ok else 'err' }}">
       <span class="dot"></span>
-      {{ 'GPU server 接続中' if docker_ok else 'GPU server 未接続' }}
+      {{ 'GPU server online' if docker_ok else 'GPU server offline' }}
     </span>
-    <a href="/jobs/new" class="btn btn-primary">＋ 新規ジョブ</a>
+    <a href="/jobs/new" class="btn btn-primary">New job</a>
   </div>
 </div>
 
@@ -88,12 +88,12 @@
     <thead>
       <tr>
         <th>#</th>
-        <th>モデル名</th>
-        <th>ステータス</th>
+        <th>Model</th>
+        <th>Status</th>
         <th>WAV</th>
         <th>MOS</th>
-        <th>作成</th>
-        <th>完了</th>
+        <th>Created</th>
+        <th>Finished</th>
         <th></th>
       </tr>
     </thead>
@@ -116,9 +116,9 @@
         <td>
           {% if job.status in ('completed', 'failed', 'cancelled') %}
           <form method="post" action="/jobs/{{ job.id }}/delete" style="margin:0;"
-                onsubmit="return confirm('Job #{{ job.id }} を削除しますか？')">
+                onsubmit="return confirm('Delete Job #{{ job.id }}?')">
             <button type="submit" class="btn btn-danger" style="padding:0.25rem 0.6rem; font-size:0.78rem;">
-              🗑
+              Delete
             </button>
           </form>
           {% endif %}
@@ -130,8 +130,8 @@
 </div>
 {% else %}
 <div class="empty">
-  <p>まだジョブがありません。</p>
-  <a href="/jobs/new" class="btn btn-primary">最初のジョブを作成</a>
+  <p>No jobs yet.</p>
+  <a href="/jobs/new" class="btn btn-primary">Create the first job</a>
 </div>
 {% endif %}
 {% endblock %}

@@ -124,9 +124,9 @@ async def create_job(
 ):
     base_name = model_name.strip()
     if not base_name:
-        raise HTTPException(status_code=400, detail="モデル名を入力してください")
+        raise HTTPException(status_code=400, detail="Enter a model name")
     if not wav_files or wav_files[0].filename == "":
-        raise HTTPException(status_code=400, detail="WAVファイルを選択してください")
+        raise HTTPException(status_code=400, detail="Select WAV files")
     if mode not in ("full", "review"):
         mode = "full"
     g = gender if gender in ("male", "female") else "female"
@@ -140,7 +140,7 @@ async def create_job(
     existing = crud.get_active_job_by_model(db, full_model_name)
     if existing:
         return RedirectResponse(
-            f"/jobs/new?error={full_model_name} は現在 Job+%23{existing.id} で処理中です。完了後に登録してください。",
+            f"/jobs/new?error={full_model_name} is already being processed by Job+%23{existing.id}. Register it after that finishes.",
             status_code=303,
         )
 
@@ -296,7 +296,7 @@ def delete_job(job_id: int, db: Session = Depends(get_db)):
     if job is None:
         raise HTTPException(status_code=404)
     if job.status not in ("completed", "failed", "cancelled", "waiting_edit"):
-        raise HTTPException(status_code=400, detail="実行中のジョブは削除できません")
+        raise HTTPException(status_code=400, detail="A running job cannot be deleted")
     crud.delete_job(db, job)
     return RedirectResponse("/", status_code=303)
 
@@ -354,7 +354,7 @@ async def bulk_delete_model_files(request: Request):
     body = await request.json()
     paths = body.get("paths", [])
     if not paths:
-        raise HTTPException(status_code=400, detail="paths は必須です")
+        raise HTTPException(status_code=400, detail="paths is required")
     errors = []
     deleted = 0
     for path in paths:
@@ -394,7 +394,7 @@ async def convert_audio(
     """音声ファイルを WAV に変換して返す（ffmpeg使用）"""
     suffix = Path(file.filename or "input").suffix.lower()
     if suffix not in _ALLOWED_AUDIO_SUFFIXES:
-        raise HTTPException(status_code=400, detail=f"非対応形式: {suffix}")
+        raise HTTPException(status_code=400, detail=f"Unsupported format: {suffix}")
     if sample_rate not in (16000, 44100, 48000):
         sample_rate = 44100
     if channels not in (1, 2):
@@ -424,12 +424,12 @@ async def convert_audio(
             err = result.stderr.decode(errors="replace")
             raise HTTPException(status_code=422, detail=err[-800:])
     except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=500, detail="変換タイムアウト（10分）")
+        raise HTTPException(status_code=500, detail="Conversion timed out (10 min)")
     finally:
         input_path.unlink(missing_ok=True)
 
     if not output_path.exists():
-        raise HTTPException(status_code=500, detail="変換後ファイルが見つかりません")
+        raise HTTPException(status_code=500, detail="Converted file not found")
 
     stem = Path(file.filename or "output").stem
     from starlette.background import BackgroundTask
@@ -491,7 +491,7 @@ async def run_merge(request: Request):
     use_slerp   = bool(body.get("use_slerp", False))
 
     if not model_a or not model_b or not output_name:
-        raise HTTPException(status_code=400, detail="model_a / model_b / output_name は必須です")
+        raise HTTPException(status_code=400, detail="model_a / model_b / output_name are required")
 
     task_id = str(uuid.uuid4())
     q: queue.Queue[str | None] = queue.Queue()
@@ -552,7 +552,7 @@ async def create_yt_job(request: Request):
     channels = int(body.get("channels", 2))
 
     if not url:
-        raise HTTPException(status_code=400, detail="url は必須です")
+        raise HTTPException(status_code=400, detail="url is required")
     if sample_rate not in (16000, 44100, 48000):
         sample_rate = 44100
     if channels not in (1, 2):
@@ -592,12 +592,12 @@ async def create_yt_job(request: Request):
                 timeout=1800,
             )
             if result.returncode != 0 or not out_wav.exists():
-                raise RuntimeError(result.stderr[-500:] or "WAV 変換に失敗しました")
+                raise RuntimeError(result.stderr[-500:] or "WAV conversion failed")
             _yt_jobs[job_id]["path"] = out_wav
             _yt_jobs[job_id]["status"] = "done"
         except subprocess.TimeoutExpired:
             _yt_jobs[job_id]["status"] = "error"
-            _yt_jobs[job_id]["error"] = "タイムアウト（30分）しました"
+            _yt_jobs[job_id]["error"] = "Timed out (30 min)"
         except Exception as e:
             _yt_jobs[job_id]["status"] = "error"
             _yt_jobs[job_id]["error"] = str(e)
@@ -624,7 +624,7 @@ def get_yt_job(job_id: str):
 async def upload_yt_cookies(file: UploadFile = File(...)):
     """Netscape形式の cookies.txt をアップロードして保存"""
     if not file.filename:
-        raise HTTPException(status_code=400, detail="ファイルを選択してください")
+        raise HTTPException(status_code=400, detail="Select a file")
     _YT_COOKIES_PATH.parent.mkdir(parents=True, exist_ok=True)
     with _YT_COOKIES_PATH.open("wb") as f:
         shutil.copyfileobj(file.file, f)
@@ -659,10 +659,10 @@ def download_yt_wav(job_id: str):
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     if job["status"] != "done":
-        raise HTTPException(status_code=400, detail="変換が完了していません")
+        raise HTTPException(status_code=400, detail="Conversion has not finished")
     path: Path = job["path"]
     if not path.exists():
-        raise HTTPException(status_code=404, detail="ファイルが見つかりません")
+        raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(
         path=str(path),
         media_type="audio/wav",

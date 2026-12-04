@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}新規ジョブ - SBV2 Trainer{% endblock %}
+{% block title %}New job - SBV2 Trainer{% endblock %}
 
 {% block head %}
 <style>
@@ -66,7 +66,7 @@
   }
   .drop-zone:hover, .drop-zone.active {
     border-color: var(--primary);
-    background: rgba(124,92,252,0.05);
+    background: rgba(var(--accent-rgb),0.05);
   }
   .drop-zone input { display: none; }
   .drop-zone .dz-icon { font-size: 2rem; margin-bottom: 0.5rem; }
@@ -75,8 +75,8 @@
 
   /* ベースモデル選択 */
   .base-model-wrap {
-    background: rgba(45,212,191,0.05);
-    border: 1px solid rgba(45,212,191,0.2);
+    background: rgba(var(--accent-rgb),0.05);
+    border: 1px solid rgba(var(--accent-rgb),0.2);
     border-radius: 10px;
     padding: 0.9rem 1rem;
   }
@@ -141,7 +141,7 @@
     justify-content: center;
     transition: border-color 0.15s;
   }
-  .mode-option.selected { background: rgba(124,92,252,0.06); }
+  .mode-option.selected { background: rgba(var(--accent-rgb),0.06); }
   .mode-option.selected .radio-dot { border-color: var(--primary); }
   .mode-option.selected .radio-dot::after {
     content: '';
@@ -217,7 +217,7 @@
     border-color: transparent;
   }
   .merge-check-label input:checked ~ .check-box::after {
-    content: '✓'; color: white; font-size: 11px; font-weight: 700;
+    content: '✓'; color: var(--on-accent); font-size: 11px; font-weight: 700;
   }
   .merge-badge-tag {
     background: var(--purple-bg);
@@ -239,7 +239,7 @@
   /* エラー */
   .error-box {
     background: var(--danger-bg);
-    border: 1px solid rgba(248,113,113,0.25);
+    border: 1px solid rgba(255,92,133,0.25);
     border-radius: 8px;
     padding: 0.75rem 1rem;
     margin-bottom: 1.2rem;
@@ -254,46 +254,44 @@
 {% block content %}
 <div class="form-wrap">
   <div class="form-card">
-    <div class="form-title">新規学習ジョブ</div>
+    <div class="form-title">New training job</div>
 
     {% if error %}
-    <div class="error-box">⚠ {{ error }}</div>
+    <div class="error-box">{{ error }}</div>
     {% endif %}
 
     <form method="post" enctype="multipart/form-data" action="/jobs/new">
       <input type="hidden" name="mode" id="mode-input" value="full">
 
       <div class="field">
-        <label>スピーカー名（ベース）</label>
-        <input type="text" name="model_name" id="model-name-input" placeholder="例: amitaro_v2" required
+        <label>Speaker name (base)</label>
+        <input type="text" name="model_name" id="model-name-input" placeholder="e.g. amitaro_v2" required
                oninput="updateNamePreview()">
-        <div class="hint">英数字・アンダースコア推奨。日付・性別は自動付加されます。</div>
+        <div class="hint">Letters, digits and underscores recommended. Date and gender are added automatically.</div>
         <div id="name-preview" style="display:none; margin-top:0.5rem; padding:0.45rem 0.75rem;
-             background:rgba(45,212,191,0.07); border:1px solid rgba(45,212,191,0.2);
+             background:rgba(var(--accent-rgb),0.07); border:1px solid rgba(var(--accent-rgb),0.2);
              border-radius:6px; font-size:0.8rem; color:var(--teal);">
-          <span style="color:var(--text-muted);">生成されるモデル名:</span>
+          <span style="color:var(--text-muted);">Model name:</span>
           <strong id="name-preview-val"></strong>
         </div>
       </div>
 
       <div class="field">
-        <label>声の性別</label>
+        <label>Voice gender</label>
         <input type="hidden" name="gender" id="gender-input" value="female">
         <div class="gender-selector">
           <label class="gender-option selected-female" id="opt-female" onclick="selectGender('female')">
             <input type="radio" name="_gender_ui" value="female" checked>
-            <span class="gender-icon">👩</span>
             <div>
-              <div class="gender-label">女性</div>
-              <div class="gender-sub">マージ先: Anneli</div>
+              <div class="gender-label">Female</div>
+              <div class="gender-sub">Merge into: Anneli</div>
             </div>
           </label>
           <label class="gender-option" id="opt-male" onclick="selectGender('male')">
             <input type="radio" name="_gender_ui" value="male">
-            <span class="gender-icon">👨</span>
             <div>
-              <div class="gender-label">男性</div>
-              <div class="gender-sub">マージ先: jvnv-M2-jp</div>
+              <div class="gender-label">Male</div>
+              <div class="gender-sub">Merge into: jvnv-M2-jp</div>
             </div>
           </label>
         </div>
@@ -301,19 +299,19 @@
 
       <div class="row">
         <div class="field">
-          <label>エポック数</label>
+          <label>Epochs</label>
           <input type="number" name="epochs" value="300" min="1" max="5000">
           <div class="hint">
-            学習データを何周するか。多いほど声質が安定しますが時間もかかります。<br>
-            <strong>目安:</strong> 音声30分未満 → 100〜200、30分以上 → 300〜500。多すぎると過学習になることも。
+            Passes over the training data. More gives a steadier voice but takes longer.<br>
+            <strong>Guide:</strong> under 30 min of audio: 100-200. 30 min or more: 300-500. Too many can overfit.
           </div>
         </div>
         <div class="field">
-          <label>バッチサイズ</label>
+          <label>Batch size</label>
           <input type="number" name="batch_size" value="2" min="1" max="32">
           <div class="hint">
-            1回の学習で同時処理するサンプル数。大きいほど学習が安定しますが、GPUメモリを多く使います。<br>
-            <strong>目安:</strong> VRAM 8GB → 2〜4、16GB → 4〜8。迷ったら 2 のままでOK。
+            Samples processed at once. Larger is steadier but uses more GPU memory.<br>
+            <strong>Guide:</strong> VRAM 8GB: 2-4, 16GB: 4-8. When in doubt, keep 2.
           </div>
         </div>
       </div>
@@ -321,50 +319,50 @@
       <div class="field">
         <div class="base-model-wrap">
           <div class="base-model-label">
-            🧬 ベースモデル（事前学習モデル）
-            <span class="base-model-tag">男性声改善</span>
+            Base model (pretrained)
+            <span class="base-model-tag">Better male voices</span>
           </div>
           <select name="pretrained_model" class="base-model-select" id="pretrained-model-sel">
-            <option value="">pretrained_jp_extra（標準・女声向き）</option>
+            <option value="">pretrained_jp_extra (default, suits female voices)</option>
           </select>
-          <div id="pretrained-load-msg" style="font-size:0.73rem;color:var(--text-muted);margin-top:0.3rem;">⏳ モデル一覧を読み込み中...</div>
+          <div id="pretrained-load-msg" style="font-size:0.73rem;color:var(--text-muted);margin-top:0.3rem;">Loading models...</div>
           <div class="hint" style="margin-top:0.5rem;">
-            学習の出発点となる事前学習モデル。<strong>標準</strong>は女声寄りのため男性ボイスが不自然になりやすいです。<br>
-            男性ボイスを学習する場合は <strong>jvnv-M2-jp</strong> などの男性モデルを選ぶと声質・F0が改善しやすいです。<br>
-            <span style="color:var(--teal);font-weight:600;">※ 選択時は HF_HUB_OFFLINE=1 で学習し、選んだモデルを G_0 として使用します。</span>
+            The pretrained model that training starts from. The <strong>default</strong> leans female, so male voices can sound unnatural.<br>
+            For a male voice, a male model such as <strong>jvnv-M2-jp</strong> usually improves timbre and F0.<br>
+            <span style="color:var(--teal);font-weight:600;">* When selected, training runs with HF_HUB_OFFLINE=1 and uses it as G_0.</span>
           </div>
         </div>
       </div>
 
       <div class="field">
-        <label>WAVファイル（複数選択可）</label>
+        <label>WAV files (multiple allowed)</label>
         <div class="drop-zone" id="drop-zone" onclick="document.getElementById('wav-input').click()">
-          <div class="dz-icon">📂</div>
-          <div style="font-size:0.88rem; color:var(--text-sub);">クリックまたはドラッグ&ドロップ</div>
-          <p>.wav ファイルを選択してください</p>
+          <div class="dz-eq eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div style="font-size:0.88rem; color:var(--text-sub);">Click or drag & drop</div>
+          <p>Select .wav files</p>
           <input type="file" id="wav-input" name="wav_files" accept=".wav,.WAV" multiple required>
         </div>
         <div id="file-list"></div>
         <div class="hint">
-          <strong>推奨:</strong> 合計15〜60分、1ファイル5〜15秒のクリーンな音声。<br>
-          アップロード後、VADで自動スライス → Whisper文字起こし → 学習の順で処理されます。サンプルレートは自動でリサンプリングされます（44.1kHz推奨）。
+          <strong>Recommended:</strong> 15-60 minutes in total, clean clips of 5-15 seconds each.<br>
+          After upload: VAD slicing, Whisper transcription, then training. Sample rate is converted automatically (44.1kHz recommended).
         </div>
       </div>
 
       <div class="field">
-        <label>学習モード</label>
+        <label>Training mode</label>
         <div class="mode-selector">
           <label class="mode-option selected" id="opt-full" onclick="selectMode('full')">
             <input type="radio" name="_mode_ui" value="full" checked>
             <div class="radio-dot"></div>
             <div>
               <div class="mode-label">
-                一気通貫で学習
-                <span class="mode-badge badge-rec">推奨</span>
+                End-to-end
+                <span class="mode-badge badge-rec">Recommended</span>
               </div>
               <div class="mode-desc">
-                アップロード → VADスライス → 文字起こし → 前処理 → 学習 → MOS評価<br>
-                すべて自動で実行します。
+                Upload → VAD slicing → transcription → preprocessing → training → MOS evaluation<br>
+                Everything runs automatically.
               </div>
             </div>
           </label>
@@ -373,12 +371,12 @@
             <div class="radio-dot"></div>
             <div>
               <div class="mode-label">
-                文字起こし後に確認・編集
-                <span class="mode-badge badge-edit">esd.list 編集</span>
+                Review transcripts first
+                <span class="mode-badge badge-edit">edit esd.list</span>
               </div>
               <div class="mode-desc">
-                文字起こし完了後に一時停止します。<br>
-                ブラウザ上で esd.list のテキストを確認・修正してから学習を再開できます。
+                Pauses after transcription.<br>
+                Check and fix the esd.list text in the browser, then resume training.
               </div>
             </div>
           </label>
@@ -391,19 +389,19 @@
           <label class="merge-check-label" for="do-merge-check">
             <input type="checkbox" name="do_merge" value="1" id="do-merge-check" checked>
             <span class="check-box"></span>
-            <span>学習完了後にモデルマージを実行する</span>
-            <span class="merge-badge-tag">マージ</span>
+            <span>Merge models after training</span>
+            <span class="merge-badge-tag">Merge</span>
           </label>
           <div class="merge-check-sub">
-            3パターンのマージモデルを自動生成します（female → Anneli / male → jvnv-M2-jp）
+            Creates 3 merged variants (female → Anneli / male → jvnv-M2-jp)
           </div>
         </div>
       </div>
       {% endif %}
 
       <div class="actions">
-        <button type="submit" class="btn btn-primary" id="submit-btn">▶ 学習を開始</button>
-        <a href="/" class="btn btn-secondary">キャンセル</a>
+        <button type="submit" class="btn btn-primary" id="submit-btn">Start training</button>
+        <a href="/" class="btn btn-secondary">Cancel</a>
       </div>
     </form>
   </div>
@@ -427,7 +425,7 @@
   function updateList() {
     const files = Array.from(input.files);
     list.innerHTML = files.length
-      ? `<strong style="color:var(--text-sub);">${files.length} ファイル選択済み</strong><br>` +
+      ? `<strong style="color:var(--text-sub);">${files.length} files selected</strong><br>` +
         files.map(f => `<span style="color:var(--text-muted);">${f.name} (${(f.size/1024).toFixed(0)} KB)</span>`).join('<br>')
       : '';
   }
@@ -460,18 +458,18 @@
     document.getElementById('opt-full').classList.toggle('selected', mode === 'full');
     document.getElementById('opt-review').classList.toggle('selected', mode === 'review');
     const btn = document.getElementById('submit-btn');
-    btn.textContent = mode === 'review' ? '📝 文字起こし後に確認' : '▶ 学習を開始';
+    btn.textContent = mode === 'review' ? 'Transcribe and review' : 'Start training';
   }
 
   // 既知モデルのラベル・グループ定義
   const MODEL_META = {
-    'jvnv-M1-jp': { label: 'jvnv-M1-jp（男性①）',  group: '男性モデル' },
-    'jvnv-M2-jp': { label: 'jvnv-M2-jp（男性②・推奨）', group: '男性モデル' },
-    'jvnv-F1-jp': { label: 'jvnv-F1-jp（女性①）',  group: '女性モデル' },
-    'jvnv-F2-jp': { label: 'jvnv-F2-jp（女性②）',  group: '女性モデル' },
-    'Anneli':      { label: 'Anneli（女性）',         group: '女性モデル' },
-    'koharune-ami':{ label: 'koharune-ami（女性）',   group: '女性モデル' },
-    'amitaro':     { label: 'amitaro（女性）',        group: '女性モデル' },
+    'jvnv-M1-jp': { label: 'jvnv-M1-jp (male 1)',  group: 'Male' },
+    'jvnv-M2-jp': { label: 'jvnv-M2-jp (male 2, recommended)', group: 'Male' },
+    'jvnv-F1-jp': { label: 'jvnv-F1-jp (female 1)',  group: 'Female' },
+    'jvnv-F2-jp': { label: 'jvnv-F2-jp (female 2)',  group: 'Female' },
+    'Anneli':      { label: 'Anneli (female)',         group: 'Female' },
+    'koharune-ami':{ label: 'koharune-ami (female)',   group: 'Female' },
+    'amitaro':     { label: 'amitaro (female)',        group: 'Female' },
   };
 
   // ベースモデル一覧を非同期ロード
@@ -484,7 +482,7 @@
       const data = await res.json();
       const models = data.models || [];
       if (models.length === 0) {
-        msg.textContent = '⚠ モデルが見つかりません（Docker未接続の可能性）';
+        msg.textContent = 'No models found (Docker may be disconnected)';
         return;
       }
 
@@ -493,13 +491,13 @@
       for (const m of models) {
         const dir = m.split('/')[0];
         const meta = MODEL_META[dir];
-        const groupName = meta ? meta.group : 'その他';
+        const groupName = meta ? meta.group : 'Other';
         if (!groups[groupName]) groups[groupName] = [];
         groups[groupName].push({ value: m, label: meta ? meta.label : m });
       }
 
       // グループ順（男性 → 女性 → その他）
-      const ORDER = ['男性モデル', '女性モデル', 'その他'];
+      const ORDER = ['Male', 'Female', 'Other'];
       for (const gName of ORDER) {
         if (!groups[gName]) continue;
         const grp = document.createElement('optgroup');
@@ -513,10 +511,10 @@
         sel.appendChild(grp);
       }
 
-      msg.textContent = '読み込み完了';
+      msg.textContent = 'Loaded';
       setTimeout(() => msg.style.display = 'none', 1500);
     } catch(e) {
-      msg.textContent = '⚠ モデル一覧の取得に失敗しました（Docker未接続の可能性）';
+      msg.textContent = 'Failed to load models (Docker may be disconnected)';
       msg.style.color = 'var(--warning)';
     }
   })();

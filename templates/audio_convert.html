@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}音声変換 - SBV2 Trainer{% endblock %}
+{% block title %}Convert to WAV - SBV2 Trainer{% endblock %}
 
 {% block head %}
 <style>
@@ -26,7 +26,7 @@
     background: var(--card);
     margin-bottom: 1.2rem;
   }
-  .drop-zone.drag-over { border-color: var(--primary); background: rgba(124,92,252,0.06); }
+  .drop-zone.drag-over { border-color: var(--primary); background: rgba(var(--accent-rgb),0.06); }
   .drop-zone input[type=file] { display: none; }
   .dz-icon  { font-size: 2.2rem; margin-bottom: 0.5rem; }
   .dz-title { font-size: 0.92rem; color: var(--text-sub); font-weight: 600; }
@@ -61,9 +61,9 @@
     margin-bottom: 0.45rem;
     transition: border-color 0.15s;
   }
-  .file-item.done    { border-color: rgba(74,222,128,0.3); }
-  .file-item.error   { border-color: rgba(248,113,113,0.3); }
-  .file-item.running { border-color: rgba(96,165,250,0.3); }
+  .file-item.done    { border-color: rgba(111,220,140,0.3); }
+  .file-item.error   { border-color: rgba(255,92,133,0.3); }
+  .file-item.running { border-color: rgba(108,200,230,0.3); }
   .file-icon { font-size: 1rem; flex-shrink: 0; }
   .file-info { flex: 1; min-width: 0; }
   .file-name { font-size: 0.84rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -127,7 +127,7 @@
     transition: all 0.15s;
     text-align: center;
   }
-  .seg-btn.active { background: rgba(124,92,252,0.15); border-color: rgba(124,92,252,0.4); color: var(--primary); }
+  .seg-btn.active { background: rgba(var(--accent-rgb),0.15); border-color: rgba(var(--accent-rgb),0.4); color: var(--primary); }
   .seg-btn:hover:not(.active) { border-color: var(--border-light); color: var(--text-sub); }
 
   .hint {
@@ -144,7 +144,7 @@
     width: 100%;
     padding: 0.65rem;
     background: var(--grad);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: 10px;
     font-size: 0.9rem;
@@ -178,10 +178,10 @@
 
 {% block content %}
 <div class="page-header">
-  <div class="page-title">🎵 音声変換 → WAV</div>
+  <div class="page-title">Audio to WAV</div>
   <div class="page-desc">
-    mp3 / m4a / ogg / flac など各種音声ファイルを WAV に一括変換します。<br>
-    変換完了したファイルは自動でダウンロードされます。
+    Batch-convert mp3 / m4a / ogg / flac and other audio files to WAV.<br>
+    Converted files download automatically.
   </div>
 </div>
 
@@ -189,9 +189,9 @@
   <!-- 左: ドロップ + ファイルリスト -->
   <div>
     <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
-      <div class="dz-icon">🎵</div>
-      <div class="dz-title">クリックまたはドラッグ＆ドロップ</div>
-      <div class="dz-sub">複数ファイルまとめて変換できます</div>
+      <div class="dz-eq eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dz-title">Click or drag & drop</div>
+      <div class="dz-sub">Multiple files can be converted at once</div>
       <div class="dz-formats">
         <span class="fmt-tag">.mp3</span>
         <span class="fmt-tag">.m4a</span>
@@ -218,40 +218,40 @@
 
   <!-- 右: 設定パネル -->
   <div class="settings-card">
-    <h3>出力設定</h3>
+    <h3>Output</h3>
 
     <div class="setting-row">
-      <div class="setting-label">サンプルレート</div>
+      <div class="setting-label">Sample rate</div>
       <div class="seg-btns" id="sr-btns">
         <button class="seg-btn" onclick="setSR(16000)">16 kHz</button>
         <button class="seg-btn active" onclick="setSR(44100)">44.1 kHz</button>
         <button class="seg-btn" onclick="setSR(48000)">48 kHz</button>
       </div>
       <div class="hint">
-        <strong>16 kHz:</strong> Whisper・音声認識向き<br>
-        <strong>44.1 kHz:</strong> SBV2学習・一般用途（推奨）<br>
-        <strong>48 kHz:</strong> 動画・放送品質
+        <strong>16 kHz:</strong> Whisper / speech recognition<br>
+        <strong>44.1 kHz:</strong> SBV2 training and general use (recommended)<br>
+        <strong>48 kHz:</strong> Video and broadcast quality
       </div>
     </div>
 
     <div class="setting-row">
-      <div class="setting-label">チャンネル</div>
+      <div class="setting-label">Channels</div>
       <div class="seg-btns" id="ch-btns">
-        <button class="seg-btn" onclick="setCH(1)">モノラル</button>
-        <button class="seg-btn active" onclick="setCH(2)">ステレオ</button>
+        <button class="seg-btn" onclick="setCH(1)">Mono</button>
+        <button class="seg-btn active" onclick="setCH(2)">Stereo</button>
       </div>
       <div class="hint">
-        SBV2学習ではモノラル・ステレオどちらでも可。<br>
-        スライス後に自動リサンプリングされます。
+        Either mono or stereo works for SBV2 training.<br>
+        Audio is resampled automatically after slicing.
       </div>
     </div>
 
     <div class="run-area">
       <button class="btn-convert" id="convert-btn" disabled onclick="startConvert()">
-        ▶ 変換開始
+        Convert
       </button>
       <div class="result-hint" id="result-hint" style="display:none;">
-        変換完了したファイルは<br>自動でダウンロードされます
+        Converted files<br>download automatically
       </div>
     </div>
   </div>
@@ -311,9 +311,9 @@ function updateBtn() {
   const btn = document.getElementById('convert-btn');
   btn.disabled = selectedFiles.length === 0 || isRunning;
   if (selectedFiles.length > 0)
-    btn.textContent = `▶ ${selectedFiles.length} ファイルを変換`;
+    btn.textContent = `Convert ${selectedFiles.length} files`;
   else
-    btn.textContent = '▶ 変換開始';
+    btn.textContent = 'Convert';
 }
 
 // ── ファイルリスト描画 ───────────────────────────────────────────────────────
@@ -332,14 +332,14 @@ function renderFileList() {
     div.className = 'file-item';
     div.id = `fi-${i}`;
     div.innerHTML = `
-      <span class="file-icon">🎵</span>
+      <span class="file-icon">WAV</span>
       <div class="file-info">
         <div class="file-name" title="${escHtml(f.name)}">${escHtml(f.name)}</div>
         <div class="file-size">${ext} · ${fmtSize(f.size)}</div>
         <div class="file-err" id="fe-${i}"></div>
       </div>
-      <span class="status-badge st-waiting" id="fs-${i}">待機中</span>
-      <button class="btn-remove" onclick="removeFile(${i})" title="削除">✕</button>`;
+      <span class="status-badge st-waiting" id="fs-${i}">Waiting</span>
+      <button class="btn-remove" onclick="removeFile(${i})" title="Remove">×</button>`;
     wrap.appendChild(div);
   });
 }
@@ -351,10 +351,10 @@ function setFileStatus(i, state, msg) {
   if (!item) return;
   item.className = `file-item ${state}`;
   const MAP = {
-    waiting: ['st-waiting', '待機中'],
-    running: ['st-running', '<span class="spinner">⏳</span> 変換中'],
-    done:    ['st-done',    '✓ 完了'],
-    error:   ['st-error',   '✗ エラー'],
+    waiting: ['st-waiting', 'Waiting'],
+    running: ['st-running', 'Converting'],
+    done:    ['st-done',    'Done'],
+    error:   ['st-error',   'Error'],
   };
   const [cls, label] = MAP[state] || MAP.waiting;
   badge.className = `status-badge ${cls}`;

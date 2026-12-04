@@ -313,10 +313,10 @@ def merge(model_name: str, log: LogCallback, gender: str = "female") -> bool:
 
         code = _run(["python3", "-c", script], log)
         if code == 0:
-            log(f"    → ✓ 完了: {output_name}\n")
+            log(f"    → 完了: {output_name}\n")
             success += 1
         else:
-            log(f"    → ✗ 失敗 (exit {code})\n")
+            log(f"    → 失敗 (exit {code})\n")
 
     log(f"  [merge] {success}/{len(_MERGE_PARAM_SETS)} パターン生成完了\n")
     return True

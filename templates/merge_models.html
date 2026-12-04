@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}モデルマージ - SBV2 Trainer{% endblock %}
+{% block title %}Merge - SBV2 Trainer{% endblock %}
 
 {% block head %}
 <style>
@@ -50,16 +50,16 @@
     gap: 0.6rem;
     margin-bottom: 0.75rem;
   }
-  .param-row label { font-size: 0.82rem; color: #aaa; }
+  .param-row label { font-size: 0.82rem; color: var(--text-sub); }
   input[type=range] {
     width: 100%;
-    accent-color: #7c83fd;
+    accent-color: var(--accent);
     cursor: pointer;
   }
   .param-val {
-    background: #1e1e1e;
-    border: 1px solid #333;
-    color: #e0e0e0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
     padding: 0.25rem 0.4rem;
     border-radius: 4px;
     font-size: 0.82rem;
@@ -85,7 +85,7 @@
     color: var(--text-sub);
     transition: all 0.15s;
   }
-  .preset-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(124,92,252,0.08); }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(var(--accent-rgb),0.08); }
 
   /* SLERP トグル */
   .toggle-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; }
@@ -137,108 +137,108 @@
 
 {% block content %}
 <div style="margin-bottom:1.2rem;">
-  <h2 style="font-size:1.2rem; color:var(--text);">🔀 モデルマージ</h2>
+  <h2 class="merge-title" style="font-size:1.2rem; color:var(--text);">Model merge</h2>
   <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.3rem;">
-    学習済みモデル（A）とベースモデル（B）を指定の比率でブレンドします。A の個性を残しつつ B の安定感を加えるのが基本的な使い方です。
+    Blend a trained model (A) with a base model (B). Typically this keeps A's character while adding B's stability.
   </p>
 </div>
 
 <div class="merge-layout">
   <!-- 左: モデル選択 -->
   <div class="panel">
-    <h3>マージするモデル</h3>
+    <h3>Models</h3>
     <div class="field">
-      <label>モデル A（学習済みモデル）</label>
+      <label>Model A (trained)</label>
       <select id="model-a">
-        <option value="">読み込み中...</option>
+        <option value="">Loading...</option>
       </select>
-      <div class="hint">あなたが学習させた声のモデル。このモデルの個性を元に、B とブレンドします。</div>
+      <div class="hint">The voice you trained. Its character is the starting point for the blend with B.</div>
     </div>
     <div class="field">
-      <label>モデル B（ベースモデル）</label>
+      <label>Model B (base)</label>
       <select id="model-b">
-        <option value="">読み込み中...</option>
+        <option value="">Loading...</option>
       </select>
-      <div class="hint">マージ先のベースモデル。Anneli（女声）や jvnv-M2-jp（男声）など、安定した品質のモデルを選ぶと効果的です。</div>
+      <div class="hint">The base to merge into. Stable models such as Anneli (female) or jvnv-M2-jp (male) work well.</div>
     </div>
     <div class="field">
-      <label>出力名</label>
-      <input type="text" id="output-name" placeholder="例: 0522_mix_myvoice_female_1">
-      <div class="hint">生成されるマージモデルのファイル名。モデルAを選択すると自動入力されます。</div>
+      <label>Output name</label>
+      <input type="text" id="output-name" placeholder="e.g. 0522_mix_myvoice_female_1">
+      <div class="hint">File name of the merged model. Filled in automatically when you pick model A.</div>
     </div>
     <div class="toggle-row">
       <input type="checkbox" class="slerp-toggle" id="use-slerp">
-      <label class="toggle-label" for="use-slerp">SLERP 補間を使用</label>
+      <label class="toggle-label" for="use-slerp">Use SLERP interpolation</label>
     </div>
     <div class="hint" style="margin-top:0.4rem; padding-left:1.5rem;">
-      通常の線形補間（LERP）より滑らかにブレンドされますが、計算が重く結果の差は微妙です。<strong>迷ったら OFF のままでOK。</strong>
+      Blends more smoothly than linear (LERP) but is heavier, and the difference is subtle. <strong>When in doubt, leave it off.</strong>
     </div>
   </div>
 
   <!-- 右: パラメータ -->
   <div class="panel">
-    <h3>マージパラメータ</h3>
+    <h3>Parameters</h3>
 
     <!-- プリセット -->
     <div class="presets">
-      <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">プリセット:</span>
-      <button class="preset-btn" onclick="setPreset(0)">パターン1（控えめ）</button>
-      <button class="preset-btn" onclick="setPreset(1)">パターン2</button>
-      <button class="preset-btn" onclick="setPreset(2)">パターン3（推奨）</button>
+      <span style="font-size:0.78rem;color:var(--text-muted);align-self:center;">Presets:</span>
+      <button class="preset-btn" onclick="setPreset(0)">Pattern 1 (subtle)</button>
+      <button class="preset-btn" onclick="setPreset(1)">Pattern 2</button>
+      <button class="preset-btn" onclick="setPreset(2)">Pattern 3 (recommended)</button>
     </div>
 
     <div class="param-hint">
-      各パラメータは <strong>モデル A からモデル B へどれだけ寄せるか</strong> の割合（0 = A のまま、1 = B に完全移行）。
-      小さい値から試して、聴き比べながら調整するのがおすすめです。
+      Each value is <strong>how far to move from model A toward model B</strong> (0 = keep A, 1 = fully B).
+      Start small and adjust by listening.
     </div>
 
     <div class="param-row">
-      <label>音声 voice</label>
+      <label>Voice</label>
       <input type="range" id="voice" min="0" max="1" step="0.05" value="0.2"
              oninput="syncVal('voice')">
       <input type="number" class="param-val" id="voice-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('voice')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">声色・音色全体のブレンド率。最も影響が大きいパラメータです。</div>
+    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">Blend of voice colour and timbre. This has the largest effect.</div>
 
     <div class="param-row">
-      <label>ピッチ pitch</label>
+      <label>Pitch</label>
       <input type="range" id="pitch" min="0" max="1" step="0.05" value="0.1"
              oninput="syncVal('pitch')">
       <input type="number" class="param-val" id="pitch-val" min="0" max="1" step="0.05" value="0.10"
              oninput="syncSlider('pitch')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">音の高さ（声の低さ・高さ）の傾向。変えすぎると不自然になりやすいので小さめ推奨。</div>
+    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">How high or low the voice is. Large changes sound unnatural, so keep it small.</div>
 
     <div class="param-row">
-      <label>スタイル style</label>
+      <label>Style</label>
       <input type="range" id="style" min="0" max="1" step="0.05" value="0.2"
              oninput="syncVal('style')">
       <input type="number" class="param-val" id="style-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('style')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">感情・抑揚の表現傾向。B のスタイルを取り込むことで発話が安定する場合があります。</div>
+    <div class="hint" style="margin:-0.4rem 0 0.7rem 0; padding-left:0;">Emotion and intonation. Taking B's style can make speech more stable.</div>
 
     <div class="param-row">
-      <label>テンポ tempo</label>
+      <label>Tempo</label>
       <input type="range" id="tempo" min="0" max="1" step="0.05" value="0.2"
              oninput="syncVal('tempo')">
       <input type="number" class="param-val" id="tempo-val" min="0" max="1" step="0.05" value="0.20"
              oninput="syncSlider('tempo')">
     </div>
-    <div class="hint" style="margin:-0.4rem 0 0.2rem 0; padding-left:0;">話す速度・リズムの傾向。B に近づけることで読み上げ速度が安定しやすくなります。</div>
+    <div class="hint" style="margin:-0.4rem 0 0.2rem 0; padding-left:0;">Speaking speed and rhythm. Moving toward B tends to steady the reading pace.</div>
   </div>
 </div>
 
 <!-- 実行 -->
 <div class="run-row" style="margin-bottom:0.5rem;">
-  <button class="btn btn-primary" id="run-btn" onclick="runMerge()">▶ マージを実行</button>
+  <button class="btn btn-primary" id="run-btn" onclick="runMerge()">Run merge</button>
   <span class="status-msg" id="status-msg"></span>
 </div>
 
 <!-- ログ -->
 <div class="log-box" id="log-box">
-  <span class="log-placeholder">ここに実行ログが表示されます</span>
+  <span class="log-placeholder">The run log appears here</span>
 </div>
 
 <script>
@@ -274,7 +274,7 @@ async function loadModels() {
 
     for (const selId of ['model-a', 'model-b']) {
       const sel = document.getElementById(selId);
-      sel.innerHTML = '<option value="">— 選択してください —</option>';
+      sel.innerHTML = '<option value="">— Select —</option>';
       for (const m of models) {
         const opt = document.createElement('option');
         opt.value = m;
@@ -283,8 +283,8 @@ async function loadModels() {
       }
     }
   } catch(e) {
-    document.getElementById('model-a').innerHTML = '<option value="">読み込み失敗</option>';
-    document.getElementById('model-b').innerHTML = '<option value="">読み込み失敗</option>';
+    document.getElementById('model-a').innerHTML = '<option value="">Failed to load</option>';
+    document.getElementById('model-b').innerHTML = '<option value="">Failed to load</option>';
   }
 }
 
@@ -303,8 +303,8 @@ async function runMerge() {
   const modelB = document.getElementById('model-b').value;
   const outputName = document.getElementById('output-name').value.trim();
 
-  if (!modelA || !modelB) { alert('モデル A と B を選択してください'); return; }
-  if (!outputName)         { alert('出力名を入力してください'); return; }
+  if (!modelA || !modelB) { alert('Select models A and B'); return; }
+  if (!outputName)         { alert('Enter an output name'); return; }
 
   const body = {
     model_a:      modelA,
@@ -320,7 +320,7 @@ async function runMerge() {
   const btn = document.getElementById('run-btn');
   const msg = document.getElementById('status-msg');
   btn.disabled = true;
-  btn.textContent = '⏳ 実行中...';
+  btn.textContent = 'Running...';
   msg.className = 'status-msg';
   msg.textContent = '';
 
@@ -345,8 +345,8 @@ async function runMerge() {
       if (e.data === '__DONE__') {
         es.close();
         btn.disabled = false;
-        btn.textContent = '▶ マージを実行';
-        msg.textContent = '✓ 完了';
+        btn.textContent = 'Run merge';
+        msg.textContent = 'Done';
         msg.className = 'status-msg show';
         setTimeout(() => msg.classList.remove('show'), 3000);
         return;
@@ -357,12 +357,12 @@ async function runMerge() {
     es.onerror = () => {
       es.close();
       btn.disabled = false;
-      btn.textContent = '▶ マージを実行';
+      btn.textContent = 'Run merge';
     };
   } catch(e) {
     btn.disabled = false;
-    btn.textContent = '▶ マージを実行';
-    msg.textContent = '✗ ' + e.message;
+    btn.textContent = 'Run merge';
+    msg.textContent = 'Failed: ' + e.message;
     msg.className = 'status-msg show error';
   }
 }
