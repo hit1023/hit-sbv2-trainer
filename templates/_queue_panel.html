@@ -1,0 +1,238 @@
+<style>
+  .q-panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
+  .q-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.35rem; }
+  .q-title { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text-sub); }
+  .q-title::before { content: "// "; color: var(--teal); }
+  .q-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .q-summary { font-size: 0.95rem; color: var(--text); margin-bottom: 1rem; }
+  .q-label { font-size: 0.75rem; color: var(--text-muted); }
+  .q-mq { font-size: 0.7rem; color: var(--text-muted); font-family: var(--mono); }
+
+  .q-flow { display: grid; grid-template-columns: minmax(0,1fr) 3.5rem minmax(0,1.7fr) 3.5rem minmax(0,0.8fr); align-items: stretch; }
+  .q-node { border: 1px solid var(--border); border-radius: 14px; padding: 0.85rem 1rem; background: var(--surface); min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; transition: border-color .3s, box-shadow .3s; }
+  .q-node-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .q-count { font-family: var(--display); font-size: 1.7rem; font-weight: 800; line-height: 1; color: var(--text); }
+  .q-empty { font-size: 0.78rem; color: var(--text-muted); margin: auto 0; text-align: center; }
+
+  /* 順番待ち: 積まれたジョブ */
+  .q-stack { list-style: none; display: flex; flex-direction: column; gap: 0.3rem; flex: 1; }
+  .q-stack li a { display: block; font-size: 0.78rem; color: var(--text); padding: 0.28rem 0.55rem; border-radius: 8px; background: rgba(255,178,63,0.08); border-left: 3px solid var(--warning); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .q-stack li.more { font-size: 0.72rem; color: var(--text-muted); padding-left: 0.55rem; }
+  .q-stack li.enter { animation: q-enter .5s ease-out; }
+  @keyframes q-enter { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+
+  /* 流れる点線 */
+  .q-link { position: relative; align-self: center; height: 12px; }
+  .q-link::before { content: ""; position: absolute; left: 6px; right: 6px; top: 5px; height: 2px; background: var(--border); }
+  .q-link.on::after { content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 8px;
+    background: radial-gradient(circle, var(--accent) 3px, transparent 4px) 0 0 / 18px 8px repeat-x;
+    animation: q-flow .7s linear infinite; }
+  @keyframes q-flow { to { background-position: 18px 0; } }
+
+  /* ワーカー: イコライザー */
+  .q-eq { display: flex; align-items: center; justify-content: center; gap: 3px; height: 62px; }
+  .q-eq i { flex: 1; max-width: 6px; height: 100%; border-radius: 3px; background: var(--border); transform: scaleY(.07); transition: transform .4s, background .4s; }
+  .q-job { font-size: 0.85rem; font-weight: 700; color: var(--text); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.4em; }
+  .q-job a { color: var(--text); }
+  .q-steps { display: flex; gap: 3px; }
+  .q-steps span { flex: 1; height: 5px; border-radius: 3px; background: var(--border); }
+  .q-steps span.past { background: var(--accent); }
+  .q-steps span.now { background: var(--accent); animation: q-blink 1.2s ease-in-out infinite; }
+  @keyframes q-blink { 50% { opacity: .3; } }
+  .q-step-name { font-size: 0.72rem; color: var(--text-sub); text-align: center; min-height: 1.4em; }
+
+  .q-panel[data-state="running"] .q-worker { border-color: rgba(var(--accent-rgb),.55); box-shadow: 0 0 28px rgba(var(--accent-rgb),.12); }
+  .q-panel[data-state="running"] .q-eq i { background: linear-gradient(180deg, var(--accent), var(--accent2)); animation: wave var(--d) ease-in-out infinite; animation-delay: var(--o); height: var(--h); transform: none; }
+  .q-panel[data-state="gpu"] .q-worker { border-color: rgba(255,178,63,.5); }
+  .q-panel[data-state="gpu"] .q-eq i { background: var(--warning); animation: q-breathe 2.4s ease-in-out infinite; animation-delay: var(--w); }
+  @keyframes q-breathe { 0%,100% { transform: scaleY(.07); opacity: .45; } 50% { transform: scaleY(.32); opacity: 1; } }
+  .q-panel[data-state="down"] .q-worker { border-color: rgba(255,92,133,.5); }
+  .q-panel[data-state="down"] .q-eq i { background: var(--danger); opacity: .6; }
+
+  .q-done { align-items: center; justify-content: center; text-align: center; }
+  .q-done .q-count { color: var(--success); font-size: 2.2rem; }
+  .q-done a { font-size: 0.72rem; color: var(--text-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  @media (max-width: 720px) {
+    .q-flow { grid-template-columns: minmax(0,1fr); }
+    .q-link { height: 28px; width: 12px; justify-self: center; }
+    .q-link::before { left: 5px; right: auto; width: 2px; top: 4px; bottom: 4px; height: auto; }
+    .q-link.on::after { left: 2px; right: auto; width: 8px; top: 4px; bottom: 4px; height: auto; background-size: 8px 14px; background-repeat: repeat-y; animation-name: q-flow-down; }
+  }
+  @keyframes q-flow-down { to { background-position: 0 14px; } }
+  @media (prefers-reduced-motion: reduce) { .q-panel * , .q-panel *::after { animation: none !important; } .q-panel[data-state="running"] .q-eq i { transform: scaleY(.6); } }
+</style>
+
+<section class="q-panel" id="qPanel" data-state="idle">
+  <div class="q-head">
+    <span class="q-title">{% if ja %}学習キュー{% else %}TRAINING QUEUE{% endif %}</span>
+    <div class="q-pills">
+      <span class="docker-pill" id="qBroker" hidden><span class="dot"></span><span></span></span>
+      <span class="docker-pill" id="qWorker" hidden><span class="dot"></span><span></span></span>
+    </div>
+  </div>
+  <div class="q-summary" id="qSummary" aria-live="polite">{% if ja %}状態を確認中...{% else %}Checking...{% endif %}</div>
+
+  <div class="q-flow">
+    <div class="q-node">
+      <div class="q-node-head"><span class="q-label">{% if ja %}順番待ち{% else %}Waiting{% endif %}</span><span class="q-count" id="qWaitCount">-</span></div>
+      <ul class="q-stack" id="qWaitList"></ul>
+      <div class="q-mq">RabbitMQ Ready: <span id="qReady">-</span></div>
+    </div>
+    <div class="q-link" id="qLinkIn" aria-hidden="true"></div>
+    <div class="q-node q-worker">
+      <div class="q-node-head"><span class="q-label">{% if ja %}ワーカー（同時に1件）{% else %}Worker (one at a time){% endif %}</span><span class="q-mq">Unacked: <span id="qUnacked">-</span></span></div>
+      <div class="q-eq" id="qEq" aria-hidden="true"></div>
+      <div class="q-job" id="qJob"></div>
+      <div class="q-steps" id="qSteps" aria-hidden="true"></div>
+      <div class="q-step-name" id="qStepName"></div>
+    </div>
+    <div class="q-link" id="qLinkOut" aria-hidden="true"></div>
+    <div class="q-node q-done">
+      <span class="q-label">{% if ja %}完了{% else %}Completed{% endif %}</span>
+      <span class="q-count" id="qDone">-</span>
+      <a id="qLast" href="#" hidden></a>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const JA = {{ 'true' if ja else 'false' }};
+  const T = (en, ja) => JA ? ja : en;
+  const ORDER = ['uploading', 'slicing', 'transcribing', 'preprocessing', 'training', 'evaluating'];
+  const STEP = {
+    uploading: T('Uploading', '転送中'), slicing: T('Slicing', '音声を分割中'),
+    transcribing: T('Transcribing', '文字起こし中'), preprocessing: T('Preprocessing', '前処理中'),
+    training: T('Training', '学習中'), evaluating: T('Evaluating', '評価中'), merging: T('Merging', 'マージ中'),
+    gpu: T('Waiting for the GPU', 'GPUの空き待ち'),
+  };
+  const $ = id => document.getElementById(id);
+  let signature = null, known = null;
+
+  // バーの高さと揺れ方は一定の式でばらす（読み直しても同じ形になる）
+  for (let i = 0; i < 32; i++) {
+    const bar = document.createElement('i');
+    bar.style.setProperty('--h', (35 + 65 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.45))).toFixed(0) + '%');
+    bar.style.setProperty('--d', (0.8 + (i * 7 % 10) / 12).toFixed(2) + 's');
+    bar.style.setProperty('--o', (-(i * 13 % 17) / 10).toFixed(2) + 's');
+    bar.style.setProperty('--w', (-(i / 14)).toFixed(2) + 's');
+    $('qEq').append(bar);
+  }
+
+  function pill(el, ok, text) {
+    el.hidden = false;
+    el.className = 'docker-pill ' + (ok ? 'ok' : 'err');
+    el.lastElementChild.textContent = text;
+  }
+
+  function link(job) {
+    const a = document.createElement('a');
+    a.href = '/jobs/' + job.id;
+    a.textContent = '#' + job.id + ' ' + job.name;
+    return a;
+  }
+
+  function stack(jobs) {
+    const items = jobs.slice(0, 4).map(job => {
+      const li = document.createElement('li');
+      if (known && !known.has(job.id)) li.className = 'enter';
+      li.append(link(job));
+      return li;
+    });
+    if (jobs.length > 4 || !jobs.length) {
+      const li = document.createElement('li');
+      li.className = jobs.length ? 'more' : 'q-empty';
+      li.textContent = jobs.length ? T(`and ${jobs.length - 4} more`, `ほか ${jobs.length - 4} 件`) : T('Nothing waiting', '待ちはありません');
+      items.push(li);
+    }
+    // 中身が同じなら作り直さない（フォーカスや演出を保つ）
+    const key = items.map(li => li.textContent).join('|');
+    if ($('qWaitList').dataset.key !== key) {
+      $('qWaitList').dataset.key = key;
+      $('qWaitList').replaceChildren(...items);
+    }
+  }
+
+  function render(q) {
+    let running = q.running, waiting = q.waiting;
+    // ワーカーが受け取り済みで、まだ始めていない＝GPUが空くのを待っている
+    if (!running.length && q.unacked > 0 && waiting.length) {
+      running = [{ ...waiting[0], status: 'gpu' }];
+      waiting = waiting.slice(1);
+    }
+    const job = running[0];
+    const worker = q.consumers > 0;
+    const state = !q.online || !worker ? 'down' : !job ? 'idle' : job.status === 'gpu' ? 'gpu' : 'running';
+    $('qPanel').dataset.state = state;
+
+    pill($('qBroker'), q.online, q.online ? T('Queue online', 'キュー接続中') : T('Queue offline', 'キュー未接続'));
+    if (q.online) pill($('qWorker'), worker, worker ? T('Worker running', 'ワーカー稼働中') : T('Worker stopped', 'ワーカー停止中'));
+    else $('qWorker').hidden = true;
+
+    let text;
+    if (!q.online) text = T('Cannot reach RabbitMQ. New jobs are kept and queued later.', 'RabbitMQ に接続できません。登録したジョブは保存され、後で自動的に積み直されます。');
+    else if (!worker) text = T('The worker is stopped, so nothing will start.', 'ワーカーが止まっているため、学習は始まりません。');
+    else if (state === 'gpu') text = T(`Job #${job.id} is next, waiting for the GPU to be free.`, `Job #${job.id} は GPU が空くのを待っています。`);
+    else if (job) text = T(`Working on Job #${job.id}. ${waiting.length} waiting.`, `Job #${job.id} を処理中です。順番待ちは ${waiting.length} 件。`);
+    else if (waiting.length) text = T(`${waiting.length} waiting to start.`, `${waiting.length} 件がこれから始まります。`);
+    else text = T('Idle. A new job starts right away.', '空いています。新しいジョブはすぐに始まります。');
+    if (q.editing.length) text += T(` ${q.editing.length} paused for your review.`, ` 確認待ちで一時停止中が ${q.editing.length} 件あります。`);
+    if ($('qSummary').textContent !== text) $('qSummary').textContent = text;
+
+    $('qWaitCount').textContent = waiting.length;
+    $('qReady').textContent = q.online ? q.ready : '-';
+    $('qUnacked').textContent = q.online ? q.unacked : '-';
+    stack(waiting);
+    known = new Set([...q.waiting, ...q.running].map(j => j.id));
+
+    if (job) $('qJob').replaceChildren(link(job));
+    else $('qJob').textContent = T('Idle', '待機中');
+    const steps = job?.status === 'merging' ? [...ORDER, 'merging'] : ORDER;
+    const at = job ? steps.indexOf(job.status) : -1;
+    $('qSteps').replaceChildren(...steps.map((_, i) => {
+      const span = document.createElement('span');
+      span.className = at < 0 ? '' : i < at ? 'past' : i === at ? 'now' : '';
+      return span;
+    }));
+    $('qStepName').textContent = !job ? '' : at < 0 ? STEP[job.status] : `${at + 1} / ${steps.length}  ${STEP[job.status]}`;
+
+    $('qLinkIn').classList.toggle('on', state !== 'down' && waiting.length > 0);
+    $('qLinkOut').classList.toggle('on', state === 'running');
+    $('qDone').textContent = q.done;
+    $('qLast').hidden = !q.last_done;
+    if (q.last_done) {
+      $('qLast').href = '/jobs/' + q.last_done.id;
+      $('qLast').textContent = '#' + q.last_done.id + ' ' + q.last_done.name;
+    }
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch('/api/queue', { cache: 'no-store' });
+      if (res.ok) {
+        const q = await res.json();
+        render(q);
+        // ジョブの状態が変わったら一覧の表も読み直す
+        const next = JSON.stringify([q.running, q.waiting, q.editing].map(l => l.map(j => [j.id, j.status])));
+        if (signature !== null && signature !== next) refreshTable();
+        signature = next;
+      }
+    } catch (e) { /* 次の回で取り直す */ }
+    setTimeout(poll, 3000);
+  }
+
+  // 画面全体を読み直すと演出とグラフが途切れるので、表だけ差し替える
+  async function refreshTable() {
+    const doc = new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html');
+    const next = doc.querySelector('.jobs-table-wrap'), now = document.querySelector('.jobs-table-wrap');
+    if (!next || !now) return location.reload();
+    now.replaceWith(next);
+    next.querySelectorAll('time.ts-local').forEach(t => {
+      const d = new Date(t.dataset.ts);
+      if (!isNaN(d)) t.textContent = d.toLocaleString(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' });
+    });
+  }
+  poll();
+})();
+</script>

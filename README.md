@@ -14,7 +14,7 @@ GPU サーバー上のDockerコンテナを `DOCKER_HOST` 経由で遠隔操作�
 - **モデルマージ** — 学習済みモデル同士を重みで合成（LERP / SLERP）
 - **YouTubeダウンロード** — URLを入力するだけでWAV変換してダウンロード（yt-dlp使用）
 - **音声変換** — MP3/M4A/OGG等の音声ファイルをWAVに変換（ffmpeg使用）
-- **AIVM変換** — SBV2モデルを `.aivmx` 形式に変換するWebUIへのリンク
+- **AIVM変換** — SBV2モデルを `.aivmx` 形式に変換（別途 [変換API](https://github.com/hit1023/hit-sbv2-to-aivm-api) が必要。`AIVM_API_URL` / `AIVM_API_KEY` を設定すると画面側の設定は不要）
 - **Slack通知** — 学習完了・失敗時にWebhookで通知（任意）
 - **バージョン表示** — 画面右下にgitコミットハッシュを表示
 
@@ -80,6 +80,8 @@ cp .env.example .env
 | `MERGE_ENABLED` | `False` | 学習後に自動マージを行うか |
 | `MERGE_BASE_MALE` | （省略可）| マージ用ベースモデル（男性）のパス |
 | `MERGE_BASE_FEMALE` | （省略可）| マージ用ベースモデル（女性）のパス |
+| `AIVM_API_URL` | （省略可）| AIVM変換APIのURL |
+| `AIVM_API_KEY` | （省略可）| AIVM変換APIのキー |
 | `RABBITMQ_PASSWORD` | （必須） | キューのパスワード。英数字で作る（例: `openssl rand -hex 24`） |
 | `RABBITMQ_UI_PORT` | `15672` | RabbitMQ 管理画面のポート |
 
@@ -160,6 +162,8 @@ WAVアップロード
 - GPUで別の処理が動いている間は、始めずに待つ
 - 学習中にワーカーが落ちた場合、そのジョブは `failed` になる（自動では再開しない）
 - ワーカーは1つだけにする
+- 「ジョブ一覧」の上に、順番待ち・処理中の件数とワーカーの状態を表示する（件数は RabbitMQ の管理API、3秒ごとに更新）
+- 同じ画面に GPU 使用率と VRAM の直近15分のグラフを表示する（SBV2 コンテナ内の `nvidia-smi`。画面を開いている間は5秒ごと、学習中は30秒ごとに取得し、メモリにだけ保持）
 - 「マージ」画面の単発マージは、まだキューを通らない
 
 ---

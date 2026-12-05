@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     RABBITMQ_USER: str = "sbv2"
     RABBITMQ_PASSWORD: str = ""
     RABBITMQ_QUEUE: str = "train_jobs"
+    RABBITMQ_API_PORT: int = 15672   # 管理API（コンテナ内のポート）
 
     # Slack
     SLACK_WEBHOOK_URL: str = ""
@@ -31,6 +32,11 @@ class Settings(BaseSettings):
     MERGE_BASE_FEMALE: str = (
         "Anneli/Anneli_e116_s32000.safetensors"
     )
+
+    # AIVM変換API（任意）: https://github.com/hit1023/hit-sbv2-to-aivm-api
+    # 設定すると「AIVM」画面はこのアプリ経由で変換APIを呼ぶ（ブラウザ側の設定は不要）
+    AIVM_API_URL: str = ""                      # 例: http://gpu-server:8080
+    AIVM_API_KEY: str = ""
 
     class Config:
         env_file = ".env"

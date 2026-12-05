@@ -235,7 +235,7 @@
         <span class="dot"></span>
         {% if ja %}<span id="apiStatusText">未接続</span>{% else %}<span id="apiStatusText">Not connected</span>{% endif %}
       </div>
-      {% if ja %}<button class="settings-btn" onclick="openSettings()">設定</button>{% else %}<button class="settings-btn" onclick="openSettings()">Settings</button>{% endif %}
+      {% if not aivm_server %}{% if ja %}<button class="settings-btn" onclick="openSettings()">設定</button>{% else %}<button class="settings-btn" onclick="openSettings()">Settings</button>{% endif %}{% endif %}
     </div>
   </div>
 
@@ -393,7 +393,10 @@
 
 <script>
 // ── Config ──
+// サーバー側で変換APIが設定されていれば、このアプリ経由で呼ぶ
+const SERVER_API = {{ 'true' if aivm_server else 'false' }};
 function getConfig() {
+  if (SERVER_API) return { apiUrl: '/aivm-api', apiKey: 'server' };
   return {
     apiUrl: localStorage.getItem('sbv2_api_url') || '',
     apiKey: localStorage.getItem('sbv2_api_key') || '',
@@ -441,6 +444,7 @@ async function checkConnection() {
     statusEl.className = 'api-status ok';
     const url = getConfig().apiUrl.replace(/^https?:\/\//, '');
     textEl.textContent = url.length > 28 ? url.slice(0, 28) + '…' : url;
+    if (SERVER_API) textEl.textContent = {% if ja %}'接続済み'{% else %}'Connected'{% endif %};
     return true;
   } catch {
     statusEl.className = 'api-status err';

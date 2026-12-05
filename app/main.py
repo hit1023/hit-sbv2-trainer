@@ -1,5 +1,6 @@
 import asyncio
 import queue
+import re
 import shutil
 import subprocess
 import threading
@@ -7,12 +8,13 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, Request, Form, UploadFile, File, Depends, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app import crud, mq, pipeline, trainer, ui_settings, i18n
+from app import crud, gpu_status, mq, pipeline, queue_status, trainer, ui_settings, i18n
 from app.i18n import tr
 from app.config import settings
 from app.database import get_db, init_db
@@ -87,6 +89,16 @@ def _enqueue(db: Session, job) -> None:
     """ジョブをキューに積む。失敗してもジョブは残り、worker が後で拾い直す"""
     if not mq.publish_safely(job.id):
         crud.append_log(db, job, "[queue] キューに接続できませんでした。数分後にワーカーが拾い直します。\n")
+
+
+@app.get("/api/queue")
+async def queue_snapshot(db: Session = Depends(get_db)):
+    return await queue_status.snapshot(db)
+
+
+@app.get("/api/gpu")
+def gpu_snapshot():
+    return gpu_status.snapshot()
 
 
 # ── 新規ジョブ作成フォーム ────────────────────────────────────────────────
@@ -438,7 +450,54 @@ async def convert_audio(
 # ── AIVM変換ページ ────────────────────────────────────────────────────────────
 @app.get("/convert", response_class=HTMLResponse)
 def convert_page(request: Request):
-    return templates.TemplateResponse("convert.html", {"request": request})
+    return templates.TemplateResponse("convert.html", {
+        "request": request,
+        "aivm_server": bool(settings.AIVM_API_URL),
+    })
+
+
+# 変換APIへの中継。APIキーはサーバー側だけで持ち、使うパスだけを通す
+_AIVM_ALLOWED = {
+    "GET": re.compile(r"health|api/models|api/download/[^/]+\.aivmx"),
+    "POST": re.compile(r"api/convert|api/transcribe"),
+}
+
+
+@app.api_route("/aivm-api/{path:path}", methods=["GET", "POST"])
+async def aivm_proxy(path: str, request: Request):
+    if not settings.AIVM_API_URL or not _AIVM_ALLOWED[request.method].fullmatch(path):
+        raise HTTPException(status_code=404)
+    headers = {"X-API-Key": settings.AIVM_API_KEY}
+    if "content-type" in request.headers:
+        headers["Content-Type"] = request.headers["content-type"]
+    # 変換は数分かかることがあるので、応答待ちには時間制限を付けない
+    client = httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10))
+    try:
+        upstream = await client.send(
+            client.build_request(
+                request.method,
+                f"{settings.AIVM_API_URL.rstrip('/')}/{path}",
+                params=request.query_params,
+                headers=headers,
+                content=await request.body(),
+            ),
+            stream=True,
+        )
+    except httpx.HTTPError:
+        await client.aclose()
+        raise HTTPException(status_code=502, detail=tr("Cannot reach the conversion API", "変換APIに接続できません"))
+
+    async def body():
+        try:
+            async for chunk in upstream.aiter_raw():
+                yield chunk
+        finally:
+            await upstream.aclose()
+            await client.aclose()
+
+    passed = {k: v for k, v in upstream.headers.items()
+              if k.lower() in ("content-type", "content-length", "content-disposition", "content-encoding")}
+    return StreamingResponse(body(), status_code=upstream.status_code, headers=passed)
 
 
 # ── 単発マージページ ─────────────────────────────────────────────────────────────
