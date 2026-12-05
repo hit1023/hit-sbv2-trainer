@@ -37,6 +37,8 @@ def init_db() -> None:
             "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
             "ALTER TABLE jobs ADD COLUMN gender VARCHAR(10) DEFAULT 'female'",
             "ALTER TABLE jobs ADD COLUMN retry_from_step INTEGER",
+            "ALTER TABLE jobs ADD COLUMN run_id VARCHAR(64)",
+            "ALTER TABLE jobs ADD COLUMN run_log_offset INTEGER",
         ]:
             try:
                 conn.execute(text(sql))

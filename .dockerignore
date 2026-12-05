@@ -4,3 +4,4 @@
 data/
 ssh/
 docker-compose.override.yml
+gpu-api/

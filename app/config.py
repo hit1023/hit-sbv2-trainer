@@ -6,6 +6,10 @@ class Settings(BaseSettings):
     DOCKER_HOST: str = "ssh://user@gpu-server"
     DOCKER_CONTAINER: str = "mm-sbv2-sbv2-gpu-1"
 
+    # 学習API（gpu-api/、推奨）。設定すると Docker の直接操作は使わず、DOCKER_HOST は不要
+    TRAIN_API_URL: str = ""                     # 例: http://gpu-server:18010
+    TRAIN_API_KEY: str = ""
+
     # RabbitMQ（学習ジョブのキュー）
     RABBITMQ_HOST: str = "rabbitmq"
     RABBITMQ_PORT: int = 5672

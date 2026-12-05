@@ -6,7 +6,7 @@ import re
 from datetime import datetime
 from typing import Callable
 
-from app import trainer
+from app import remote, trainer
 from app.config import settings
 
 LogCallback = Callable[[str], None]
@@ -279,6 +279,13 @@ def merge_custom(
     model_a / model_b は model_assets/ 以下の相対パス
     （例: "jvnv-M2-jp/jvnv-M2-jp_e159_s17000.safetensors"）
     """
+    if settings.TRAIN_API_URL:
+        return remote.merge_custom({
+            "model_a": model_a, "model_b": model_b,
+            "voice_weight": voice_weight, "pitch_weight": pitch_weight,
+            "style_weight": style_weight, "tempo_weight": tempo_weight,
+            "output_name": output_name, "use_slerp": use_slerp,
+        }, log)
     model_a_path = f"/app/model_assets/{model_a}"
     model_b_path = f"/app/model_assets/{model_b}"
     script = (

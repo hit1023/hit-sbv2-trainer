@@ -28,7 +28,7 @@ from pathlib import Path
 
 from pika.exceptions import AMQPError
 
-from app import crud, mq, notifier, pipeline, trainer
+from app import crud, mq, notifier, pipeline, remote, remote_job, trainer
 from app.config import settings
 from app.database import SessionLocal, init_db
 
@@ -55,6 +55,9 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
     from_step=1 : pending ジョブ（アップロードから全工程実行）
     from_step=4 : resuming ジョブ（前処理から再開）
     """
+    if settings.TRAIN_API_URL:
+        remote_job.process(job_id, from_step)
+        return
     db = SessionLocal()
     try:
         job = crud.get_job(db, job_id)
@@ -180,12 +183,17 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
                 shutil.rmtree(upload_dir, ignore_errors=True)
 
 
+def _still_running_remotely(job) -> bool:
+    """学習APIの方式では、ワーカーが落ちても GPU 側の実行は続くので、追いかけ直せる"""
+    return bool(settings.TRAIN_API_URL and job.status in RUNNING_STATUSES and job.run_id)
+
+
 def recover_interrupted() -> None:
     """前のワーカーが処理中に落ちたジョブを failed にする"""
     db = SessionLocal()
     try:
         for job in crud.get_jobs(db, limit=1000):
-            if job.status not in RUNNING_STATUSES:
+            if job.status not in RUNNING_STATUSES or _still_running_remotely(job):
                 continue
             step = job.status
             message = f"ワーカーが {step} の途中で停止しました。GPU側の処理が終わっているか確認してから再実行してください。"
@@ -212,7 +220,7 @@ def republish_waiting(channel) -> None:
         limit = datetime.utcnow() - RECONCILE_MIN_AGE  # WAV保存中の新規ジョブは除く
         jobs = [
             j for j in crud.get_jobs(db, limit=1000)
-            if j.status in WAITING_STATUSES and j.created_at < limit
+            if (j.status in WAITING_STATUSES or _still_running_remotely(j)) and j.created_at < limit
         ]
         for job in sorted(jobs, key=lambda j: j.created_at):
             mq.publish(channel, job.id)
@@ -223,6 +231,11 @@ def republish_waiting(channel) -> None:
 
 def gpu_busy_reason() -> str | None:
     """GPU側で処理を始められない理由。始められるなら None"""
+    if settings.TRAIN_API_URL:
+        try:
+            return "GPUで別の処理が動いています" if remote.current_run() else None
+        except Exception as e:
+            return f"GPUサーバーを確認できません ({type(e).__name__})"
     try:
         client = trainer.get_client()
         top = trainer.get_container(client).top()
@@ -240,6 +253,8 @@ def _job_state(job_id: int) -> tuple[str, int] | None:
     db = SessionLocal()
     try:
         job = crud.get_job(db, job_id)
+        if job is not None and _still_running_remotely(job):
+            return job.status, 0  # 0 = 追いかけ直す
         if job is None or job.status not in WAITING_STATUSES:
             return None
         from_step = 1 if job.status == "pending" else (job.retry_from_step or 4)
@@ -266,7 +281,7 @@ def handle_message(connection, job_id: int) -> None:
         if state is None:
             log_.info("skip job %s (not waiting)", job_id)
             return
-        reason = gpu_busy_reason()
+        reason = None if state[1] == 0 else gpu_busy_reason()
         if reason is None:
             break
         if reason != last_reason:

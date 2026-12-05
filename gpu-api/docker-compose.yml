@@ -1,0 +1,37 @@
+name: sbv2-train-api
+
+services:
+  train-api:
+    build:
+      context: .
+      args:
+        SBV2_IMAGE: ${SBV2_IMAGE:?set SBV2_IMAGE in .env}
+    image: sbv2-train-api:latest
+    ports:
+      - "${TRAIN_API_PORT:-18010}:8000"
+    environment:
+      TRAIN_API_KEY: ${TRAIN_API_KEY:?set TRAIN_API_KEY in .env}
+      SBV2_DIR: /app
+      STATE_DIR: /state
+      # 文字起こし。VRAM が足りない場合は WHISPER_MODEL=medium などに下げる
+      WHISPER_MODEL: ${WHISPER_MODEL:-large-v3}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-cuda}
+      WHISPER_COMPUTE: ${WHISPER_COMPUTE:-float16}
+    volumes:
+      # SBV2 本体と同じフォルダを共有する
+      - ${SBV2_HOME:?set SBV2_HOME in .env}/Data:/app/Data
+      - ${SBV2_HOME}/model_assets:/app/model_assets
+      - ${SBV2_HOME}/logs:/app/logs
+      - ${SBV2_HOME}/hf_cache:/app/hf_cache
+      - ./state:/state
+      - ./state/torch-cache:/root/.cache/torch   # 音声区切り用モデルを毎回落とさない
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    shm_size: 2gb
+    init: true          # 学習の子プロセスが残骸にならないようにする
+    restart: unless-stopped

@@ -2,7 +2,7 @@
 
 Style-Bert-VITS2（SBV2）の学習ジョブを管理するWebアプリです。  
 WAVファイルをアップロードするだけで、前処理・学習・モデルマージまでのパイプラインを自動実行します。  
-GPU サーバー上のDockerコンテナを `DOCKER_HOST` 経由で遠隔操作します。
+GPU サーバーとは、そこで動かす [学習API](gpu-api/README.md)(推奨)と HTTP でつながります。従来の Docker 遠隔操作(`DOCKER_HOST`)も使えます。
 
 ---
 
@@ -23,7 +23,9 @@ GPU サーバー上のDockerコンテナを `DOCKER_HOST` 経由で遠隔操作�
 ## 必要な環境
 
 - Docker / Docker Compose
-- GPU サーバー（SBV2コンテナが稼働中）で `DOCKER_HOST` がTCP接続可能なこと
+- GPU サーバー（SBV2 のイメージがあること）で次のどちらか
+  - **学習API（推奨）**: [`gpu-api/`](gpu-api/README.md) を起動し、`TRAIN_API_URL` と `TRAIN_API_KEY` を設定する。Docker の接続権限も SSH 鍵も要りません。文字起こしは GPU の `large-v3` が既定です
+  - 従来方式: SBV2 コンテナの Docker に `DOCKER_HOST` で接続できること
 
 ---
 
@@ -71,6 +73,8 @@ cp .env.example .env
 
 | 変数名 | デフォルト値 | 説明 |
 |--------|-------------|------|
+| `TRAIN_API_URL` | （空） | 学習APIのURL。設定すると下の `DOCKER_*` は使わない |
+| `TRAIN_API_KEY` | （空） | 学習APIのキー（API側と同じ値） |
 | `DOCKER_HOST` | `ssh://user@gpu-server` | GPUサーバーのDocker接続先（同じマシンなら `unix:///var/run/docker.sock`） |
 | `DOCKER_CONTAINER` | `mm-sbv2-sbv2-gpu-1` | 操作対象のSBV2コンテナ名 |
 | `SLACK_WEBHOOK_URL` | （空）| 通知先SlackのWebhook URL（省略可） |

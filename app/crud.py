@@ -87,6 +87,7 @@ def resume_job(db: Session, job: Job) -> Job:
     if job.status == "waiting_edit":
         job.status = "resuming"
         job.retry_from_step = 4  # 前処理から再開
+        job.run_id = None
         db.commit()
         db.refresh(job)
     return job
@@ -100,6 +101,7 @@ def retry_job(db: Session, job: Job, from_step: int) -> Job:
     if job.status == "failed":
         job.status = "resuming"
         job.retry_from_step = from_step
+        job.run_id = None
         job.error = ""
         job.completed_at = None
         job.mos_score = None

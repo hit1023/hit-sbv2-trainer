@@ -14,7 +14,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app import crud, gpu_status, mq, pipeline, queue_status, trainer, ui_settings, i18n
+from app import crud, gpu_status, mq, pipeline, queue_status, ui_settings, i18n
+from app.backend import trainer
 from app.i18n import tr
 from app.config import settings
 from app.database import get_db, init_db
@@ -64,6 +65,8 @@ def _ts_iso(dt: _dt_mod.datetime | None) -> str:
         return ""
 templates.env.filters["ts_iso"] = _ts_iso
 templates.env.globals["app_version"] = APP_VERSION
+# 学習APIの方式では、画面から SBV2 を再起動できない
+templates.env.globals["can_restart"] = not settings.TRAIN_API_URL
 templates.env.globals["ui_settings"] = ui_settings.load
 
 

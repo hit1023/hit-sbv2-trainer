@@ -31,6 +31,10 @@ class Job(Base):
     # retry_from_step: resuming 遷移時に Worker がどのステップから再開するかを指定
     # 4=前処理から / 5=学習から（チェックポイントがあれば続きから）
 
+    # 学習APIの実行番号と、読み終えたログの位置
+    run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    run_log_offset: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

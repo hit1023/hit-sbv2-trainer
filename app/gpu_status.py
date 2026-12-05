@@ -9,7 +9,8 @@ import threading
 import time
 from collections import deque
 
-from app import crud, trainer
+from app import crud, remote, trainer
+from app.config import settings
 from app.database import SessionLocal
 from app.worker import RUNNING_STATUSES
 
@@ -55,11 +56,15 @@ def _run() -> None:
         try:
             if due and (watched or _training()):
                 _state["sampled"] = now
-                client = client or trainer.get_client()
-                result = trainer.get_container(client).exec_run(_QUERY)
-                if result.exit_code != 0:
-                    raise RuntimeError("nvidia-smi failed")
-                name, sample = parse(result.output.decode().strip().splitlines()[0])
+                if settings.TRAIN_API_URL:
+                    sample = remote.gpu()
+                    name = sample.pop("name")
+                else:
+                    client = client or trainer.get_client()
+                    result = trainer.get_container(client).exec_run(_QUERY)
+                    if result.exit_code != 0:
+                        raise RuntimeError("nvidia-smi failed")
+                    name, sample = parse(result.output.decode().strip().splitlines()[0])
                 _state.update(name=name, ok=True)
                 _history.append({"t": int(now), **sample})
         except Exception as e:
