@@ -8,4 +8,44 @@ services:
       - ./data:/app/data
     env_file:
       - .env
+    depends_on:
+      - rabbitmq
     restart: unless-stopped
+
+  # 学習ジョブを1件ずつ処理する。画面と同じイメージを使う（ワーカーは1つだけにする）
+  worker:
+    image: mm-sbv2-trainer:latest
+    command: ["python", "-m", "app.worker"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      trainer:
+        condition: service_started
+    stop_grace_period: 3s
+    restart: unless-stopped
+
+  rabbitmq:
+    # 版は固定する。4.3以降のクラシックキューは ack の時間切れを適用しないので、
+    # 何時間もかかる学習でもそのまま ack を後から返せる
+    image: rabbitmq:4.4-management
+    hostname: rabbitmq   # データはホスト名ごとに保存されるので固定する
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-sbv2}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
+    ports:
+      - "${RABBITMQ_UI_PORT:-15672}:15672"   # 管理画面。AMQP(5672)は外に出さない
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  rabbitmq-data:

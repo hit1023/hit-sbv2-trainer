@@ -7,4 +7,5 @@ python-multipart==0.0.12
 docker[ssh]==7.1.0
 httpx==0.28.0
 aiofiles==24.1.0
+pika==1.3.2
 # yt-dlp は Dockerfile で GitHub バイナリから直接インストール

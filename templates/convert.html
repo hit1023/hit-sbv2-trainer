@@ -293,11 +293,11 @@
       {% if ja %}<div class="card-title"><span class="step-badge">2</span>メタデータを入力</div>{% else %}<div class="card-title"><span class="step-badge">2</span>Metadata</div>{% endif %}
       <div class="field">
         {% if ja %}<label>出力ファイル名 <span class="hint">（省略時はモデルディレクトリ名）</span></label>{% else %}<label>Output file name <span class="hint">(defaults to the model directory name)</span></label>{% endif %}
-        {% if ja %}<input type="text" id="outputFilename" placeholder="例: hitoshi_v1">{% else %}<input type="text" id="outputFilename" placeholder="e.g. hitoshi_v1">{% endif %}
+        {% if ja %}<input type="text" id="outputFilename" placeholder="例: my_voice_v1">{% else %}<input type="text" id="outputFilename" placeholder="e.g. my_voice_v1">{% endif %}
       </div>
       <div class="field">
         {% if ja %}<label>モデル名 <span class="required">*</span> <span class="hint">（AivisSpeech 上での表示名）</span></label>{% else %}<label>Model name <span class="required">*</span> <span class="hint">(shown in AivisSpeech)</span></label>{% endif %}
-        {% if ja %}<input type="text" id="modelName" placeholder="例: Hitoshi Voice" maxlength="80">{% else %}<input type="text" id="modelName" placeholder="e.g. Hitoshi Voice" maxlength="80">{% endif %}
+        {% if ja %}<input type="text" id="modelName" placeholder="例: My Voice" maxlength="80">{% else %}<input type="text" id="modelName" placeholder="e.g. My Voice" maxlength="80">{% endif %}
       </div>
       <div class="field">
         {% if ja %}<label>説明 <span class="hint">（省略可・140文字以内）</span></label>{% else %}<label>Description <span class="hint">(optional, up to 140 characters)</span></label>{% endif %}

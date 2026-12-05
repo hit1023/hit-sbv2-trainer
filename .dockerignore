@@ -1,0 +1,6 @@
+# 秘密情報とデータはイメージに入れない（設定は compose の env_file から渡る）
+.env
+.env.*
+data/
+ssh/
+docker-compose.override.yml

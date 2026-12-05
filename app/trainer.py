@@ -1,5 +1,5 @@
 """
-Docker TCP API wrapper for communicating with the mm-sbv2 container on m-1.
+Docker TCP API wrapper for communicating with the mm-sbv2 container on the GPU server.
 """
 import io
 import tarfile
@@ -24,7 +24,7 @@ def get_container(client: docker.DockerClient):
 
 
 def upload_wavs(job_id: int, model_name: str, wav_paths: list[Path]) -> None:
-    """WAVファイルをm-1コンテナの /app/Data/{model}/raw/ へ転送"""
+    """WAVファイルをSBV2コンテナの /app/Data/{model}/raw/ へ転送"""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for wav_path in wav_paths:

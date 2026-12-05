@@ -5,19 +5,17 @@ import subprocess
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Form, UploadFile, File, Depends, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import crud, pipeline, worker, trainer, ui_settings, i18n
+from app import crud, mq, pipeline, trainer, ui_settings, i18n
 from app.i18n import tr
 from app.config import settings
-from app.database import Base, engine, get_db
+from app.database import get_db, init_db
 
 # 単発マージタスクのインメモリ管理
 _merge_tasks: dict[str, dict] = {}
@@ -45,33 +43,11 @@ def _read_git_hash() -> str:
 APP_VERSION = _read_git_hash()
 
 # DB初期化
-Base.metadata.create_all(bind=engine)
+init_db()
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
-# マイグレーション: 既存DBに不足カラムを追加（存在しない場合のみ）
-with engine.connect() as _conn:
-    for _sql in [
-        "ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 'full'",
-        "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
-        "ALTER TABLE jobs ADD COLUMN pretrained_model VARCHAR(512)",
-        "ALTER TABLE jobs ADD COLUMN gender VARCHAR(10) DEFAULT 'female'",
-        "ALTER TABLE jobs ADD COLUMN retry_from_step INTEGER",
-    ]:
-        try:
-            _conn.execute(text(_sql))
-            _conn.commit()
-        except Exception:
-            pass  # 既に存在する場合は無視
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    worker.start()
-    yield
-    worker.stop()
-
-
-app = FastAPI(title="SBV2 Trainer", lifespan=lifespan)
+app = FastAPI(title="SBV2 Trainer")
 templates = Jinja2Templates(directory="templates", context_processors=[i18n.context])
 
 # Jinja2 フィルタ: datetime → ISO 8601（サーバーのローカルTZ付き）
@@ -105,6 +81,12 @@ def index(request: Request, db: Session = Depends(get_db)):
         "jobs": jobs,
         "docker_ok": docker_ok,
     })
+
+
+def _enqueue(db: Session, job) -> None:
+    """ジョブをキューに積む。失敗してもジョブは残り、worker が後で拾い直す"""
+    if not mq.publish_safely(job.id):
+        crud.append_log(db, job, "[queue] キューに接続できませんでした。数分後にワーカーが拾い直します。\n")
 
 
 # ── 新規ジョブ作成フォーム ────────────────────────────────────────────────
@@ -172,6 +154,9 @@ async def create_job(
         dest = upload_dir / wav.filename
         with dest.open("wb") as f:
             shutil.copyfileobj(wav.file, f)
+
+    # WAVを保存し終えてからキューに積む（接続待ちで画面全体を止めないよう別スレッド）
+    await asyncio.to_thread(_enqueue, db, job)
 
     return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
@@ -272,6 +257,8 @@ def resume_job(job_id: int, db: Session = Depends(get_db)):
     if job is None:
         raise HTTPException(status_code=404)
     crud.resume_job(db, job)
+    if job.status == "resuming":
+        _enqueue(db, job)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
@@ -294,6 +281,7 @@ def retry_job(
     if from_step not in (4, 5):
         raise HTTPException(status_code=400, detail="from_step must be 4 or 5")
     crud.retry_job(db, job, from_step)
+    _enqueue(db, job)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 

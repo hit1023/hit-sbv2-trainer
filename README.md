@@ -27,7 +27,32 @@ GPU サーバー上のDockerコンテナを `DOCKER_HOST` 経由で遠隔操作�
 
 ---
 
+## 構成
+
+- [アーキテクチャとデータフロー](docs/architecture.md)
+- [同じ内容のスライド (PowerPoint)](docs/architecture.pptx)
+
+---
+
 ## セットアップ
+
+### かんたんセットアップ（インストーラー）
+
+前提: Docker（compose v2）が入ったマシンと、SBV2 のコンテナが動いている GPU サーバー（同じマシンでも可）。
+
+```bash
+git clone https://github.com/hit1023/hit-sbv2-trainer.git
+cd hit-sbv2-trainer
+./install.sh
+```
+
+質問に答えると、`.env` の作成（キューのパスワードは自動生成）、GPU サーバーへの接続設定、起動、動作確認まで行います。
+`--no-start` を付けると、設定ファイルを作るだけです。SBV2 のコンテナ自体はこのリポジトリに含みません。
+
+**macOS（Docker Desktop）の場合**: フォルダ共有上の SQLite を画面とワーカーの2コンテナで開くと、読み書きに失敗することがあります。
+インストーラーは、データを名前付きボリューム `jobdata` に置く設定を作ります。手動で設定する場合は、`trainer` と `worker` の `/app/data` を同じ名前付きボリュームにしてください。
+
+以下は、手動で設定する場合の手順です。
 
 ### 1. リポジトリをクローン
 
@@ -46,7 +71,7 @@ cp .env.example .env
 
 | 変数名 | デフォルト値 | 説明 |
 |--------|-------------|------|
-| `DOCKER_HOST` | `tcp://192.168.123.X:2375` | GPUサーバーのDockerデーモン接続先 |
+| `DOCKER_HOST` | `ssh://user@gpu-server` | GPUサーバーのDocker接続先（同じマシンなら `unix:///var/run/docker.sock`） |
 | `DOCKER_CONTAINER` | `mm-sbv2-sbv2-gpu-1` | 操作対象のSBV2コンテナ名 |
 | `SLACK_WEBHOOK_URL` | （空）| 通知先SlackのWebhook URL（省略可） |
 | `PORT` | `19001` | WebUIのポート番号 |
@@ -55,6 +80,8 @@ cp .env.example .env
 | `MERGE_ENABLED` | `False` | 学習後に自動マージを行うか |
 | `MERGE_BASE_MALE` | （省略可）| マージ用ベースモデル（男性）のパス |
 | `MERGE_BASE_FEMALE` | （省略可）| マージ用ベースモデル（女性）のパス |
+| `RABBITMQ_PASSWORD` | （必須） | キューのパスワード。英数字で作る（例: `openssl rand -hex 24`） |
+| `RABBITMQ_UI_PORT` | `15672` | RabbitMQ 管理画面のポート |
 
 ### 3. 起動
 
@@ -118,6 +145,22 @@ WAVアップロード
 | `completed` | 正常完了 |
 | `failed` | エラー終了（前処理から・学習からのリトライ可能） |
 | `cancelled` | キャンセル済み |
+
+---
+
+## ジョブキュー（RabbitMQ）
+
+| コンテナ | 役割 |
+|----------|------|
+| `trainer` | 画面。ジョブをDBに登録し、ジョブ番号をキュー `train_jobs` に積む |
+| `worker` | キューから1件ずつ受け取り、学習を実行する。終わったら ack する |
+| `rabbitmq` | キュー本体。管理画面は `http://<ホスト>:15672`（ユーザー `sbv2`） |
+
+- 状態はDBが正。受け取った時に待ちでなければ（キャンセル等）、何もせず捨てる
+- GPUで別の処理が動いている間は、始めずに待つ
+- 学習中にワーカーが落ちた場合、そのジョブは `failed` になる（自動では再開しない）
+- ワーカーは1つだけにする
+- 「マージ」画面の単発マージは、まだキューを通らない
 
 ---
 

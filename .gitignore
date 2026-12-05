@@ -3,3 +3,6 @@ data/
 __pycache__/
 *.pyc
 .DS_Store
+ssh/
+docker-compose.override.yml
+*.bak

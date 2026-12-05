@@ -2,9 +2,16 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # Docker (m-1 GPU server)
-    DOCKER_HOST: str = "tcp://192.168.123.X:2375"
+    # SBV2 コンテナが動いている Docker (GPU server)
+    DOCKER_HOST: str = "ssh://user@gpu-server"
     DOCKER_CONTAINER: str = "mm-sbv2-sbv2-gpu-1"
+
+    # RabbitMQ（学習ジョブのキュー）
+    RABBITMQ_HOST: str = "rabbitmq"
+    RABBITMQ_PORT: int = 5672
+    RABBITMQ_USER: str = "sbv2"
+    RABBITMQ_PASSWORD: str = ""
+    RABBITMQ_QUEUE: str = "train_jobs"
 
     # Slack
     SLACK_WEBHOOK_URL: str = ""
@@ -27,6 +34,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"  # compose 専用の項目(RABBITMQ_UI_PORT 等)が .env にあってもよい
 
 
 settings = Settings()
