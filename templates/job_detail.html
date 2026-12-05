@@ -234,12 +234,6 @@
     {% if ja %}<div class="label">性別</div>{% else %}<div class="label">Gender</div>{% endif %}
     {% if ja %}<div class="value">{% if job.gender == 'male' %}男性{% else %}女性{% endif %}</div>{% else %}<div class="value">{% if job.gender == 'male' %}Male{% else %}Female{% endif %}</div>{% endif %}
   </div>
-  <div class="meta-item" style="grid-column: 1 / -1;">
-    {% if ja %}<div class="label">ベースモデル</div>{% else %}<div class="label">Base model</div>{% endif %}
-    <div class="value" style="font-size:0.82rem; color:{% if job.pretrained_model %}var(--teal){% else %}var(--text-muted){% endif %};">
-      {% if ja %}{% if job.pretrained_model %}{{ job.pretrained_model }}{% else %}pretrained_jp_extra（標準）{% endif %}{% else %}{% if job.pretrained_model %}{{ job.pretrained_model }}{% else %}pretrained_jp_extra (default){% endif %}{% endif %}
-    </div>
-  </div>
   <div class="meta-item">
     {% if ja %}<div class="label">作成</div>{% else %}<div class="label">Created</div>{% endif %}
     <div class="value" style="font-size:0.85rem;">

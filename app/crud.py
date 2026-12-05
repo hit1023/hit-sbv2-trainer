@@ -7,7 +7,6 @@ from app.models import Job
 def create_job(db: Session, model_name: str, wav_count: int,
                epochs: int = 300, batch_size: int = 2,
                mode: str = "full", do_merge: bool = True,
-               pretrained_model: str | None = None,
                gender: str = "female") -> Job:
     job = Job(
         model_name=model_name,
@@ -16,7 +15,6 @@ def create_job(db: Session, model_name: str, wav_count: int,
         batch_size=batch_size,
         mode=mode,
         do_merge=do_merge,
-        pretrained_model=pretrained_model or None,
         gender=gender,
     )
     db.add(job)

@@ -108,7 +108,6 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
         # from_step=5: 学習から再開（チェックポイントがあれば続きから）
         # ────────────────────────────────────────────────
         total_steps = 7 if (settings.MERGE_ENABLED and job.do_merge) else 6
-        hf_offline = False
 
         if from_step <= 4:
             if from_step == 4:
@@ -123,26 +122,16 @@ def _process_job(job_id: int, from_step: int = 1) -> None:
             if code != 0:
                 raise RuntimeError(f"preprocess failed (exit {code})")
 
-            # --- 4.5. カスタムベースモデルのセットアップ（指定時のみ） ---
-            if job.pretrained_model:
-                log(f"\n[pretrained] カスタムベースモデルをセットアップ中: {job.pretrained_model}\n")
-                code = pipeline.setup_custom_pretrained_g(job.model_name, job.pretrained_model, log)
-                if code != 0:
-                    raise RuntimeError(f"setup_custom_pretrained_g failed (exit {code})")
-                log("[pretrained] セットアップ完了。HF_HUB_OFFLINE=1 で学習を開始します。\n\n")
-                hf_offline = True
-
         elif from_step == 5:
             # 前処理をスキップして学習から再開
             # SBV2 の train_ms_jp_extra.py は既存チェックポイントを自動ロードする
-            hf_offline = bool(job.pretrained_model)
             log(f"[再開] 学習ステップから再開します（from_step=5）。\n"
                 f"       既存チェックポイントがある場合は自動で続きから学習されます。\n\n")
 
         # --- 5. 学習 ---
         crud.update_status(db, job, "training")
         log(f"[step 5/{total_steps}] 学習中...\n")
-        code = pipeline.train(job.model_name, log, hf_offline=hf_offline)
+        code = pipeline.train(job.model_name, log)
         if code != 0:
             raise RuntimeError(f"train failed (exit {code})")
 

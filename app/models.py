@@ -24,8 +24,6 @@ class Job(Base):
     mode: Mapped[str] = mapped_column(String(20), default="full")
     # mode: "full" = 一気通貫 / "review" = 文字起こし後にesd.listを確認・編集
     do_merge: Mapped[bool] = mapped_column(Boolean, default=True)
-    pretrained_model: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    # pretrained_model: None = デフォルト(pretrained_jp_extra) / "jvnv-M2-jp/xxx.safetensors" など
     gender: Mapped[str] = mapped_column(String(10), default="female")
     # gender: "male" / "female" — マージ時のベースモデル選択とファイル名に使用
 

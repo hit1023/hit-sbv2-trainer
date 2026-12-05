@@ -35,7 +35,6 @@ def init_db() -> None:
         for sql in [
             "ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 'full'",
             "ALTER TABLE jobs ADD COLUMN do_merge BOOLEAN DEFAULT 1",
-            "ALTER TABLE jobs ADD COLUMN pretrained_model VARCHAR(512)",
             "ALTER TABLE jobs ADD COLUMN gender VARCHAR(10) DEFAULT 'female'",
             "ALTER TABLE jobs ADD COLUMN retry_from_step INTEGER",
         ]:

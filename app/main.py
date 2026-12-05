@@ -107,7 +107,6 @@ async def create_job(
     batch_size: int = Form(2),
     mode: str = Form("full"),
     do_merge: str | None = Form(None),        # チェックボックス: "1" or None
-    pretrained_model: str = Form(""),          # "" = デフォルト(pretrained_jp_extra)
     gender: str = Form("female"),              # "male" / "female"
     wav_files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
@@ -143,7 +142,6 @@ async def create_job(
         batch_size=batch_size,
         mode=mode,
         do_merge=(do_merge == "1") and settings.MERGE_ENABLED,
-        pretrained_model=pretrained_model.strip() or None,
         gender=g,
     )
 
@@ -450,25 +448,10 @@ def merge_models_page(request: Request):
 
 
 @app.get("/api/merge/models")
-def list_merge_models(exclude_jobs: bool = False, db: Session = Depends(get_db)):
-    """コンテナ内 model_assets/ の safetensors ファイル一覧を返す。
-    exclude_jobs=true のとき、DBに登録済みのジョブモデル名ディレクトリを除外する
-    （学習途中・完了済みの自作モデルをベースモデル選択肢から隠すため）。
-    """
+def list_merge_models():
+    """コンテナ内 model_assets/ の safetensors ファイル一覧を返す。"""
     try:
-        models = trainer.list_safetensors()
-        if exclude_jobs:
-            # DBの全ジョブのモデル名を取得し、そのディレクトリを除外
-            job_model_names = {j.model_name for j in crud.get_jobs(db, limit=10000)}
-            models = [
-                m for m in models
-                if m.split("/")[0] not in job_model_names
-                # pretrained_jp_extra 配下は「標準」としてデフォルト選択肢で表示済みなので除外
-                and not m.startswith("pretrained_jp_extra/")
-                # D_0 / WD_0 はディスクリミネーター（学習の副産物）でベースモデルとして不適
-                and not m.endswith(("D_0.safetensors", "WD_0.safetensors"))
-            ]
-        return {"models": models}
+        return {"models": trainer.list_safetensors()}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

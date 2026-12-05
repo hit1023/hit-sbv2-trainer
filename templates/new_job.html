@@ -73,46 +73,7 @@
   .drop-zone p { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
   #file-list { margin-top: 0.7rem; font-size: 0.82rem; color: var(--text-sub); line-height: 1.6; }
 
-  /* ベースモデル選択 */
-  .base-model-wrap {
-    background: rgba(var(--accent-rgb),0.05);
-    border: 1px solid rgba(var(--accent-rgb),0.2);
-    border-radius: 10px;
-    padding: 0.9rem 1rem;
-  }
-  .base-model-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--teal);
-    margin-bottom: 0.6rem;
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-  .base-model-tag {
-    font-size: 0.62rem;
-    background: var(--teal-bg);
-    color: var(--teal);
-    padding: 0.1rem 0.4rem;
-    border-radius: 4px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-  }
-  select.base-model-select {
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    outline: none;
-    transition: border-color 0.15s;
-    cursor: pointer;
-  }
-  select.base-model-select:focus { border-color: var(--teal); }
-
-  /* モード選択 */
+/* モード選択 */
   .mode-selector {
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -317,24 +278,6 @@
       </div>
 
       <div class="field">
-        <div class="base-model-wrap">
-          <div class="base-model-label">
-            {% if ja %}ベースモデル（事前学習モデル）{% else %}Base model (pretrained){% endif %}
-            {% if ja %}<span class="base-model-tag">男性声改善</span>{% else %}<span class="base-model-tag">Better male voices</span>{% endif %}
-          </div>
-          <select name="pretrained_model" class="base-model-select" id="pretrained-model-sel">
-            {% if ja %}<option value="">pretrained_jp_extra（標準・女声向き）</option>{% else %}<option value="">pretrained_jp_extra (default, suits female voices)</option>{% endif %}
-          </select>
-          {% if ja %}<div id="pretrained-load-msg" style="font-size:0.73rem;color:var(--text-muted);margin-top:0.3rem;">モデル一覧を読み込み中...</div>{% else %}<div id="pretrained-load-msg" style="font-size:0.73rem;color:var(--text-muted);margin-top:0.3rem;">Loading models...</div>{% endif %}
-          <div class="hint" style="margin-top:0.5rem;">
-            {% if ja %}学習の出発点となる事前学習モデル。<strong>標準</strong>は女声寄りのため男性ボイスが不自然になりやすいです。<br>{% else %}The pretrained model that training starts from. The <strong>default</strong> leans female, so male voices can sound unnatural.<br>{% endif %}
-            {% if ja %}男性ボイスを学習する場合は <strong>jvnv-M2-jp</strong> などの男性モデルを選ぶと声質・F0が改善しやすいです。<br>{% else %}For a male voice, a male model such as <strong>jvnv-M2-jp</strong> usually improves timbre and F0.<br>{% endif %}
-            {% if ja %}<span style="color:var(--teal);font-weight:600;">※ 選択時は HF_HUB_OFFLINE=1 で学習し、選んだモデルを G_0 として使用します。</span>{% else %}<span style="color:var(--teal);font-weight:600;">* When selected, training runs with HF_HUB_OFFLINE=1 and uses it as G_0.</span>{% endif %}
-          </div>
-        </div>
-      </div>
-
-      <div class="field">
         {% if ja %}<label>WAVファイル（複数選択可）</label>{% else %}<label>WAV files (multiple allowed)</label>{% endif %}
         <div class="drop-zone" id="drop-zone" onclick="document.getElementById('wav-input').click()">
           <div class="dz-eq eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -461,62 +404,5 @@
     {% if ja %}btn.textContent = mode === 'review' ? '文字起こし後に確認' : '学習を開始';{% else %}btn.textContent = mode === 'review' ? 'Transcribe and review' : 'Start training';{% endif %}
   }
 
-  // 既知モデルのラベル・グループ定義
-  const MODEL_META = {
-    {% if ja %}'jvnv-M1-jp': { label: 'jvnv-M1-jp（男性①）',  group: '男性モデル' },{% else %}'jvnv-M1-jp': { label: 'jvnv-M1-jp (male 1)',  group: 'Male' },{% endif %}
-    {% if ja %}'jvnv-M2-jp': { label: 'jvnv-M2-jp（男性②・推奨）', group: '男性モデル' },{% else %}'jvnv-M2-jp': { label: 'jvnv-M2-jp (male 2, recommended)', group: 'Male' },{% endif %}
-    {% if ja %}'jvnv-F1-jp': { label: 'jvnv-F1-jp（女性①）',  group: '女性モデル' },{% else %}'jvnv-F1-jp': { label: 'jvnv-F1-jp (female 1)',  group: 'Female' },{% endif %}
-    {% if ja %}'jvnv-F2-jp': { label: 'jvnv-F2-jp（女性②）',  group: '女性モデル' },{% else %}'jvnv-F2-jp': { label: 'jvnv-F2-jp (female 2)',  group: 'Female' },{% endif %}
-    {% if ja %}'Anneli':      { label: 'Anneli（女性）',         group: '女性モデル' },{% else %}'Anneli':      { label: 'Anneli (female)',         group: 'Female' },{% endif %}
-    {% if ja %}'koharune-ami':{ label: 'koharune-ami（女性）',   group: '女性モデル' },{% else %}'koharune-ami':{ label: 'koharune-ami (female)',   group: 'Female' },{% endif %}
-    {% if ja %}'amitaro':     { label: 'amitaro（女性）',        group: '女性モデル' },{% else %}'amitaro':     { label: 'amitaro (female)',        group: 'Female' },{% endif %}
-  };
-
-  // ベースモデル一覧を非同期ロード
-  (async function loadPretrainedModels() {
-    const sel = document.getElementById('pretrained-model-sel');
-    const msg = document.getElementById('pretrained-load-msg');
-    try {
-      const res = await fetch('/api/merge/models?exclude_jobs=true');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const models = data.models || [];
-      if (models.length === 0) {
-        {% if ja %}msg.textContent = 'モデルが見つかりません（Docker未接続の可能性）';{% else %}msg.textContent = 'No models found (Docker may be disconnected)';{% endif %}
-        return;
-      }
-
-      // グループ別に振り分け
-      const groups = {};
-      for (const m of models) {
-        const dir = m.split('/')[0];
-        const meta = MODEL_META[dir];
-        {% if ja %}const groupName = meta ? meta.group : 'その他';{% else %}const groupName = meta ? meta.group : 'Other';{% endif %}
-        if (!groups[groupName]) groups[groupName] = [];
-        groups[groupName].push({ value: m, label: meta ? meta.label : m });
-      }
-
-      // グループ順（男性 → 女性 → その他）
-      {% if ja %}const ORDER = ['男性モデル', '女性モデル', 'その他'];{% else %}const ORDER = ['Male', 'Female', 'Other'];{% endif %}
-      for (const gName of ORDER) {
-        if (!groups[gName]) continue;
-        const grp = document.createElement('optgroup');
-        grp.label = gName;
-        for (const { value, label } of groups[gName]) {
-          const opt = document.createElement('option');
-          opt.value = value;
-          opt.textContent = label;
-          grp.appendChild(opt);
-        }
-        sel.appendChild(grp);
-      }
-
-      {% if ja %}msg.textContent = '読み込み完了';{% else %}msg.textContent = 'Loaded';{% endif %}
-      setTimeout(() => msg.style.display = 'none', 1500);
-    } catch(e) {
-      {% if ja %}msg.textContent = 'モデル一覧の取得に失敗しました（Docker未接続の可能性）';{% else %}msg.textContent = 'Failed to load models (Docker may be disconnected)';{% endif %}
-      msg.style.color = 'var(--warning)';
-    }
-  })();
 </script>
 {% endblock %}
