@@ -1,12 +1,35 @@
 <style>
   .g-panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
   .g-name { font-size: 0.75rem; color: var(--text-muted); font-family: monospace; }
-  .g-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-  .g-box { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 0.9rem; background: var(--surface); min-width: 0; }
-  .g-value { font-size: 1.8rem; font-weight: 700; line-height: 1.3; color: var(--text); }
-  .g-value small { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-left: 0.25rem; }
+  .g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+  .g-box { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 0.7rem 0.5rem; background: var(--surface); min-width: 0; }
+  /* 計器 */
+  .g-dial svg { display: block; width: 100%; max-width: 230px; margin: 0 auto; }
+  .g-bezel { fill: #2a2521; stroke: var(--border-light); stroke-width: 1.5; }
+  .g-face { fill: #070605; stroke: #000; stroke-width: 3; }
+  .g-screw { fill: #51463b; }
+  .g-slot { stroke: #14110f; stroke-width: 1.2; }
+  .g-major { stroke: var(--text); stroke-width: 2; }
+  .g-minor { stroke: var(--text-muted); stroke-width: 1; }
+  .g-dial text { font-family: var(--mono); text-anchor: middle; }
+  .g-num { fill: var(--text); font-size: 12px; font-weight: 600; }
+  .g-label { fill: var(--text-sub); font-size: 11px; letter-spacing: 0.12em; }
+  .g-unit { fill: var(--text-muted); font-size: 11px; letter-spacing: 0.08em; }
+  .g-band { fill: none; stroke-width: 5; }
+  .g-band.ok { stroke: var(--success); }
+  .g-band.warn { stroke: var(--warning); }
+  .g-band.bad { stroke: var(--danger); }
+  .g-window { fill: #12100e; stroke: var(--border); }
+  .g-digits { fill: var(--accent); font-size: 17px; font-weight: 700; }
+  .g-needle { transform-origin: 100px 100px; transition: transform 0.9s cubic-bezier(0.3, 1.25, 0.5, 1); }
+  .g-needle polygon { fill: #fff8ec; }
+  .g-needle rect { fill: var(--text-muted); }
+  .g-hub { fill: #2a2521; stroke: var(--text-muted); stroke-width: 1.5; }
+  .g-dial.off .g-needle { opacity: 0.25; }
+  .g-dial.off .g-digits { fill: var(--text-muted); }
+  @media (prefers-reduced-motion: reduce) { .g-needle { transition: none; } }
   .g-chart { position: relative; margin-top: 0.4rem; }
-  .g-chart svg { display: block; width: 100%; height: 110px; overflow: visible; touch-action: pan-y; }
+  .g-chart svg { display: block; width: 100%; height: 52px; overflow: visible; touch-action: pan-y; }
   .g-chart text { fill: var(--text-muted); font-size: 10px; font-family: monospace; }
   .g-grid-line { stroke: var(--border); stroke-width: 1; }
   .g-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -18,7 +41,7 @@
   .g-table { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem; }
   .g-table table { margin-top: 0.4rem; }
   .g-table th, .g-table td { padding: 0.25rem 0.75rem; font-size: 0.75rem; }
-  @media (max-width: 640px) { .g-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .g-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 
 <section class="g-panel">
@@ -27,25 +50,20 @@
     <span class="g-name" id="gName">{% if ja %}状態を確認中...{% else %}Checking...{% endif %}</span>
   </div>
   <div class="g-grid">
+    {% for id, label in [('Util', 'GPU utilization'), ('Mem', 'VRAM in use'), ('Temp', 'Temperature'), ('Power', 'Power draw')] %}
     <div class="g-box">
-      <div class="q-label">{% if ja %}GPU使用率{% else %}GPU utilization{% endif %}</div>
-      <div class="g-value" id="gUtil">-</div>
-      <div class="g-chart" id="gUtilChart"></div>
+      <div class="g-dial off" id="g{{ id }}"></div>
+      <div class="g-chart" id="g{{ id }}Chart"></div>
     </div>
-    <div class="g-box">
-      <div class="q-label">{% if ja %}VRAM使用量{% else %}VRAM in use{% endif %}</div>
-      <div class="g-value" id="gMem">-</div>
-      <div class="g-chart" id="gMemChart"></div>
-    </div>
+    {% endfor %}
   </div>
   <div class="g-foot">
-    <span id="gSub">-</span>
-    <span>{% if ja %}直近15分{% else %}Last 15 minutes{% endif %}</span>
+    <span>{% if ja %}下の線は直近15分{% else %}Traces: last 15 minutes{% endif %}</span>
   </div>
   <details class="g-table">
     <summary>{% if ja %}数値の表{% else %}Table view{% endif %}</summary>
     <table>
-      <thead><tr><th>{% if ja %}時刻{% else %}Time{% endif %}</th><th>GPU %</th><th>VRAM GB</th></tr></thead>
+      <thead><tr><th>{% if ja %}時刻{% else %}Time{% endif %}</th><th>GPU %</th><th>VRAM GB</th><th>°C</th><th>W</th></tr></thead>
       <tbody id="gRows"></tbody>
     </table>
   </details>
@@ -57,7 +75,7 @@
   const T = (en, ja) => JA ? ja : en;
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
-  const H = 110, LEFT = 30, TOP = 8, BOTTOM = 8;
+  const H = 52, LEFT = 26, TOP = 6, BOTTOM = 6;
   const clock = t => new Date(t * 1000).toLocaleTimeString();
   const gb = mib => mib / 1024;
 
@@ -67,10 +85,89 @@
     return node;
   }
 
-  const charts = [
-    { id: 'gUtilChart', max: () => 100, value: s => s.util, format: v => v.toFixed(0) + '%' },
-    { id: 'gMemChart', max: d => gb(d.history.at(-1)?.total || 1024), value: s => s.used == null ? null : gb(s.used), format: v => v.toFixed(1) + ' GB' },
+  // 目盛りの上限は、見えている最大値に合わせて切りのよい値にする
+  const peak = (data, key, floor, step) =>
+    Math.max(floor, Math.ceil(Math.max(0, ...data.history.map(h => h[key] || 0)) / step) * step);
+  const totalGb = data => Math.round(gb(data.history.at(-1)?.total || 12288));
+
+  // bands は [色, 開始, 終了]（上限に対する割合）。major は大目盛りの区間数、minor はその中の分割数
+  const gauges = [
+    { id: 'gUtil', label: 'GPU LOAD', unit: '%', title: T('GPU utilization', 'GPU使用率'),
+      min: 0, max: () => 100, value: s => s.util, digits: 0, bands: [['ok', 0, 1]] },
+    { id: 'gMem', label: 'VRAM', unit: 'GB', title: T('VRAM in use', 'VRAM使用量'),
+      min: 0, max: totalGb, major: 4, minor: 6, value: s => s.used == null ? null : gb(s.used), digits: 1,
+      bands: [['ok', 0, .75], ['warn', .75, .9], ['bad', .9, 1]] },
+    { id: 'gTemp', label: 'TEMP', unit: '°C', title: T('Temperature', '温度'),
+      min: 0, max: () => 100, value: s => s.temp, digits: 0,
+      bands: [['ok', .2, .7], ['warn', .7, .83], ['bad', .83, 1]] },
+    { id: 'gPower', label: 'POWER', unit: 'W', title: T('Power draw', '消費電力'),
+      min: 0, max: d => peak(d, 'power', 200, 100), value: s => s.power, digits: 0, bands: [] },
   ];
+  const charts = gauges.map(g => ({
+    id: g.id + 'Chart', max: g.max, value: g.value,
+    format: v => v.toFixed(g.digits) + ' ' + g.unit,
+  }));
+
+  // 270度の文字盤。0 が左下、最大が右下
+  const angle = f => -135 + 270 * Math.min(1, Math.max(0, f));
+  const polar = (deg, r) => [100 + r * Math.sin(deg * Math.PI / 180), 100 - r * Math.cos(deg * Math.PI / 180)];
+
+  function arc(from, to, r) {
+    const [x1, y1] = polar(angle(from), r), [x2, y2] = polar(angle(to), r);
+    return `M${x1} ${y1}A${r} ${r} 0 ${angle(to) - angle(from) > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+  }
+
+  function text(cls, x, y, content) {
+    const node = el('text', { class: cls, x, y });
+    node.textContent = content;
+    return node;
+  }
+
+  function buildDial(gauge, max) {
+    const svg = el('svg', { viewBox: '0 0 200 200', role: 'img' });
+    svg.append(el('rect', { class: 'g-bezel', x: 3, y: 3, width: 194, height: 194, rx: 30 }));
+    for (const [x, y] of [[17, 17], [183, 17], [17, 183], [183, 183]]) {
+      svg.append(el('circle', { class: 'g-screw', cx: x, cy: y, r: 5 }),
+                 el('line', { class: 'g-slot', x1: x - 3, y1: y + 3, x2: x + 3, y2: y - 3 }));
+    }
+    svg.append(el('circle', { class: 'g-face', cx: 100, cy: 100, r: 91 }));
+    for (const [cls, from, to] of gauge.bands) svg.append(el('path', { class: 'g-band ' + cls, d: arc(from, to, 84) }));
+    const steps = gauge.major || 5, per = gauge.minor || 10, ticks = steps * per;
+    for (let i = 0; i <= ticks; i++) {
+      const major = i % per === 0, deg = angle(i / ticks);
+      const [x1, y1] = polar(deg, 81), [x2, y2] = polar(deg, major ? 69 : 75);
+      svg.append(el('line', { class: major ? 'g-major' : 'g-minor', x1, y1, x2, y2 }));
+      if (major) {
+        const [x, y] = polar(deg, 57);
+        const v = max * i / ticks;
+        svg.append(text('g-num', x, y + 4, Number.isInteger(v) ? v : v.toFixed(1)));
+      }
+    }
+    const digits = text('g-digits', 100, 159, '--');
+    svg.append(text('g-label', 100, 76, gauge.label), text('g-unit', 100, 133, gauge.unit),
+               el('rect', { class: 'g-window', x: 71, y: 142, width: 58, height: 23, rx: 4 }), digits);
+    const needle = el('g', { class: 'g-needle' });
+    needle.style.transform = `rotate(${angle(0)}deg)`;
+    needle.append(el('polygon', { points: '100,23 103.5,98 96.5,98' }),
+                  el('rect', { x: 97, y: 100, width: 6, height: 22, rx: 3 }));
+    svg.append(needle, el('circle', { class: 'g-hub', cx: 100, cy: 100, r: 8 }));
+    $(gauge.id).replaceChildren(svg);
+    gauge.dial = { max, svg, needle, digits };
+  }
+
+  function setDial(gauge, data, latest) {
+    const max = gauge.max(data);
+    if (!gauge.dial || gauge.dial.max !== max) {
+      buildDial(gauge, max);
+      gauge.dial.svg.getBoundingClientRect();  // 0の位置から針が振れるように一度描かせる
+    }
+    const v = latest ? gauge.value(latest) : null;
+    const shown = v == null ? '--' : v.toFixed(gauge.digits);
+    $(gauge.id).classList.toggle('off', v == null);
+    gauge.dial.needle.style.transform = `rotate(${angle(v == null ? 0 : (v - gauge.min) / (max - gauge.min))}deg)`;
+    gauge.dial.digits.textContent = shown;
+    gauge.dial.svg.setAttribute('aria-label', `${gauge.title}: ${shown} ${gauge.unit}`);
+  }
 
   function draw(chart, data) {
     const box = $(chart.id);
@@ -80,7 +177,7 @@
     const y = v => TOP + (H - TOP - BOTTOM) * (1 - v / max);
     const svg = el('svg', { viewBox: `0 0 ${width} ${H}`, role: 'img' });
 
-    for (const v of [0, max / 2, max]) {
+    for (const v of [0, max]) {
       svg.append(el('line', { class: 'g-grid-line', x1: LEFT, x2: width, y1: y(v), y2: y(v) }));
       const label = el('text', { x: LEFT - 5, y: y(v) + 3, 'text-anchor': 'end' });
       label.textContent = Math.round(v);
@@ -134,28 +231,18 @@
     if (box.dataset.pointer) show(Number(box.dataset.pointer));  // 描き直しても吹き出しを保つ
   }
 
-  function setValue(id, main, unit) {
-    const small = document.createElement('small');
-    small.textContent = unit;
-    $(id).replaceChildren(document.createTextNode(main), small);
-  }
-
   function render(data) {
     const s = data.history.at(-1);
     const fresh = data.ok && s;
     $('gName').textContent = data.ok === false
       ? T('Cannot read the GPU server', 'GPUサーバーから取得できません')
       : (data.name || T('Checking...', '状態を確認中...'));
-    setValue('gUtil', fresh && s.util != null ? s.util.toFixed(0) : '-', '%');
-    setValue('gMem', fresh && s.used != null ? gb(s.used).toFixed(1) : '-', fresh ? `/ ${gb(s.total).toFixed(0)} GB` : 'GB');
-    $('gSub').textContent = fresh
-      ? [s.temp != null ? T('Temperature ', '温度 ') + s.temp.toFixed(0) + '°C' : '',
-         s.power != null ? T('Power ', '消費電力 ') + s.power.toFixed(0) + ' W' : ''].filter(Boolean).join('   ')
-      : '-';
+    gauges.forEach(g => setDial(g, data, fresh ? s : null));
     charts.forEach(c => draw(c, data));
+    const cell = (v, digits) => v == null ? '-' : v.toFixed(digits);
     $('gRows').replaceChildren(...data.history.slice(-12).reverse().map(h => {
       const tr = document.createElement('tr');
-      for (const v of [clock(h.t), h.util == null ? '-' : h.util.toFixed(0), h.used == null ? '-' : gb(h.used).toFixed(1)]) {
+      for (const v of [clock(h.t), cell(h.util, 0), cell(h.used == null ? null : gb(h.used), 1), cell(h.temp, 0), cell(h.power, 0)]) {
         const td = document.createElement('td');
         td.textContent = v;
         tr.append(td);
