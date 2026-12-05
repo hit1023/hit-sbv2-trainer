@@ -2,7 +2,7 @@
 
 Style-Bert-VITS2（SBV2）の学習ジョブを管理するWebアプリです。  
 WAVファイルをアップロードするだけで、前処理・学習・モデルマージまでのパイプラインを自動実行します。  
-GPU サーバーとは、そこで動かす [学習API](gpu-api/README.md)(推奨)と HTTP でつながります。従来の Docker 遠隔操作(`DOCKER_HOST`)も使えます。
+GPU サーバーとは、そこで動かす [学習API](gpu-api/README.md) と HTTP でつながります。
 
 ---
 
@@ -23,9 +23,7 @@ GPU サーバーとは、そこで動かす [学習API](gpu-api/README.md)(推�
 ## 必要な環境
 
 - Docker / Docker Compose
-- GPU サーバー（SBV2 のイメージがあること）で次のどちらか
-  - **学習API（推奨）**: [`gpu-api/`](gpu-api/README.md) を起動し、`TRAIN_API_URL` と `TRAIN_API_KEY` を設定する。Docker の接続権限も SSH 鍵も要りません。文字起こしは GPU の `large-v3` が既定です
-  - 従来方式: SBV2 コンテナの Docker に `DOCKER_HOST` で接続できること
+- GPU サーバー（SBV2 のイメージがあること）で [学習API](gpu-api/README.md) が動いていること。文字起こしは GPU の `large-v3` が既定です
 
 ---
 
@@ -40,7 +38,7 @@ GPU サーバーとは、そこで動かす [学習API](gpu-api/README.md)(推�
 
 ### かんたんセットアップ（インストーラー）
 
-前提: Docker（compose v2）が入ったマシンと、SBV2 のコンテナが動いている GPU サーバー（同じマシンでも可）。
+前提: Docker（compose v2）が入ったマシンと、学習APIが動いている GPU サーバー（同じマシンでも可）。
 
 ```bash
 git clone https://github.com/hit1023/hit-sbv2-trainer.git
@@ -48,8 +46,8 @@ cd hit-sbv2-trainer
 ./install.sh
 ```
 
-質問に答えると、`.env` の作成（キューのパスワードは自動生成）、GPU サーバーへの接続設定、起動、動作確認まで行います。
-`--no-start` を付けると、設定ファイルを作るだけです。SBV2 のコンテナ自体はこのリポジトリに含みません。
+質問に答えると、`.env` の作成（キューのパスワードは自動生成）、学習APIの接続設定、起動、動作確認まで行います。
+`--no-start` を付けると、設定ファイルを作るだけです。SBV2 のイメージ自体はこのリポジトリに含みません。
 
 **macOS（Docker Desktop）の場合**: フォルダ共有上の SQLite を画面とワーカーの2コンテナで開くと、読み書きに失敗することがあります。
 インストーラーは、データを名前付きボリューム `jobdata` に置く設定を作ります。手動で設定する場合は、`trainer` と `worker` の `/app/data` を同じ名前付きボリュームにしてください。
@@ -73,10 +71,8 @@ cp .env.example .env
 
 | 変数名 | デフォルト値 | 説明 |
 |--------|-------------|------|
-| `TRAIN_API_URL` | （空） | 学習APIのURL。設定すると下の `DOCKER_*` は使わない |
-| `TRAIN_API_KEY` | （空） | 学習APIのキー（API側と同じ値） |
-| `DOCKER_HOST` | `ssh://user@gpu-server` | GPUサーバーのDocker接続先（同じマシンなら `unix:///var/run/docker.sock`） |
-| `DOCKER_CONTAINER` | `mm-sbv2-sbv2-gpu-1` | 操作対象のSBV2コンテナ名 |
+| `TRAIN_API_URL` | （必須） | 学習APIのURL |
+| `TRAIN_API_KEY` | （必須） | 学習APIのキー（API側と同じ値） |
 | `SLACK_WEBHOOK_URL` | （空）| 通知先SlackのWebhook URL（省略可） |
 | `PORT` | `19001` | WebUIのポート番号 |
 | `UPLOAD_DIR` | `/app/data/uploads` | WAVアップロード先（コンテナ内パス） |
@@ -134,7 +130,7 @@ WAVアップロード
     ↓
 [オプション] ESDエディタでラベルを確認・修正 → 学習再開
     ↓
-学習（GPUサーバーのSBV2コンテナで実行）
+学習（GPUサーバーの学習APIが実行）
     ↓
 [オプション] モデルマージ（MERGE_ENABLED=True のとき自動実行）
     ↓
@@ -164,10 +160,10 @@ WAVアップロード
 
 - 状態はDBが正。受け取った時に待ちでなければ（キャンセル等）、何もせず捨てる
 - GPUで別の処理が動いている間は、始めずに待つ
-- 学習中にワーカーが落ちた場合、そのジョブは `failed` になる（自動では再開しない）
+- 学習中にワーカーが落ちても GPU 側の実行は続くので、起動し直したら追いかけ直す
 - ワーカーは1つだけにする
 - 「ジョブ一覧」の上に、順番待ち・処理中の件数とワーカーの状態を表示する（件数は RabbitMQ の管理API、3秒ごとに更新）
-- 同じ画面に GPU 使用率と VRAM の直近15分のグラフを表示する（SBV2 コンテナ内の `nvidia-smi`。画面を開いている間は5秒ごと、学習中は30秒ごとに取得し、メモリにだけ保持）
+- 同じ画面に GPU 使用率と VRAM の直近15分のグラフを表示する（学習APIから取得。画面を開いている間は5秒ごと、学習中は30秒ごとに取得し、メモリにだけ保持）
 - 「マージ」画面の単発マージは、まだキューを通らない
 
 ---
@@ -183,6 +179,8 @@ WAVアップロード
 | `style_weight` | スタイルの混合比率 |
 | `tempo_weight` | テンポの混合比率 |
 | `use_slerp` | SLERP（球面線形補間）を使用するか（デフォルト: LERP） |
+
+学習やマージの結果を SBV2 のエディタに反映するには、GPU サーバー側で SBV2 を再起動します。
 
 ---
 

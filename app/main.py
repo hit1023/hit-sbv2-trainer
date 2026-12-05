@@ -14,8 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app import crud, gpu_status, mq, pipeline, queue_status, ui_settings, i18n
-from app.backend import trainer
+from app import crud, gpu_status, mq, queue_status, remote, ui_settings, i18n
 from app.i18n import tr
 from app.config import settings
 from app.database import get_db, init_db
@@ -66,7 +65,6 @@ def _ts_iso(dt: _dt_mod.datetime | None) -> str:
 templates.env.filters["ts_iso"] = _ts_iso
 templates.env.globals["app_version"] = APP_VERSION
 # 学習APIの方式では、画面から SBV2 を再起動できない
-templates.env.globals["can_restart"] = not settings.TRAIN_API_URL
 templates.env.globals["ui_settings"] = ui_settings.load
 
 
@@ -80,11 +78,11 @@ async def _language(request: Request, call_next):
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request, db: Session = Depends(get_db)):
     jobs = crud.get_jobs(db)
-    docker_ok = trainer.ping()
+    gpu_ok = remote.ping()
     return templates.TemplateResponse("index.html", {
         "request": request,
         "jobs": jobs,
-        "docker_ok": docker_ok,
+        "gpu_ok": gpu_ok,
     })
 
 
@@ -242,7 +240,7 @@ def get_esd(job_id: int, db: Session = Depends(get_db)):
     if job is None:
         raise HTTPException(status_code=404)
     try:
-        content = trainer.read_esd_list(job.model_name)
+        content = remote.read_esd_list(job.model_name)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     return JSONResponse({"content": content})
@@ -257,7 +255,7 @@ async def save_esd(job_id: int, request: Request, db: Session = Depends(get_db))
     body = await request.json()
     content = body.get("content", "")
     try:
-        trainer.write_esd_list(job.model_name, content)
+        remote.write_esd_list(job.model_name, content)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     return JSONResponse({"ok": True})
@@ -320,7 +318,7 @@ def models_page(request: Request):
 def list_models_with_meta():
     """model_assets/ 内の safetensors 一覧（サイズ付き）"""
     try:
-        models = trainer.list_safetensors_with_meta()
+        models = remote.list_safetensors_with_meta()
         return {"models": models}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -333,11 +331,11 @@ def download_model_zip(dir: str):
     if not re.match(r'^[A-Za-z0-9._-]+$', dir):
         raise HTTPException(status_code=400, detail="Invalid directory name")
     try:
-        zip_path = trainer.create_model_zip(dir)
+        zip_path = remote.create_model_zip(dir)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     return StreamingResponse(
-        trainer.stream_zip_file(zip_path),
+        remote.stream_zip_file(zip_path),
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{dir}.zip"'},
     )
@@ -345,13 +343,13 @@ def download_model_zip(dir: str):
 
 @app.delete("/api/models/delete")
 async def delete_model_file_api(request: Request):
-    """コンテナ内の model_assets/{path} を削除"""
+    """GPU サーバーの model_assets/{path} を削除"""
     body = await request.json()
     path = body.get("path", "").strip()
     if ".." in path or path.startswith("/") or not path.endswith(".safetensors"):
         raise HTTPException(status_code=400, detail="Invalid path")
     try:
-        trainer.delete_model_file(path)
+        remote.delete_model_file(path)
         return {"ok": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -372,7 +370,7 @@ async def bulk_delete_model_files(request: Request):
             errors.append(f"Invalid path: {path}")
             continue
         try:
-            trainer.delete_model_file(path)
+            remote.delete_model_file(path)
             deleted += 1
         except Exception as e:
             errors.append(str(e))
@@ -511,9 +509,9 @@ def merge_models_page(request: Request):
 
 @app.get("/api/merge/models")
 def list_merge_models():
-    """コンテナ内 model_assets/ の safetensors ファイル一覧を返す。"""
+    """GPU サーバーの model_assets/ の safetensors ファイル一覧を返す。"""
     try:
-        return {"models": trainer.list_safetensors()}
+        return {"models": remote.list_safetensors()}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -541,11 +539,12 @@ async def run_merge(request: Request):
     def run():
         def log(text: str) -> None:
             q.put(text)
-        pipeline.merge_custom(
-            model_a, model_b,
-            voice_w, pitch_w, style_w, tempo_w,
-            output_name, use_slerp, log,
-        )
+        remote.merge_custom({
+            "model_a": model_a, "model_b": model_b,
+            "voice_weight": voice_w, "pitch_weight": pitch_w,
+            "style_weight": style_w, "tempo_weight": tempo_w,
+            "output_name": output_name, "use_slerp": use_slerp,
+        }, log)
         q.put(None)
         _merge_tasks[task_id]["done"] = True
 
@@ -711,17 +710,6 @@ def download_yt_wav(job_id: str):
     )
 
 
-# ── SBV2 サーバー手動再起動 ───────────────────────────────────────────────
-@app.post("/api/sbv2/restart")
-def restart_sbv2():
-    """SBV2コンテナを再起動してモデル一覧をリロードする"""
-    try:
-        trainer.restart_container()
-        return JSONResponse({"ok": True})
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 # ── ヘルスチェック ────────────────────────────────────────────────────────
 @app.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, saved: bool = False):
@@ -744,4 +732,4 @@ async def settings_save(request: Request, editor_url: str = Form(""), app_url: s
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "docker": trainer.ping()}
+    return {"status": "ok", "gpu_api": remote.ping()}

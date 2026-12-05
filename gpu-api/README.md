@@ -12,7 +12,7 @@ curl http://localhost:18010/health
 ```
 
 画面側の `.env` に `TRAIN_API_URL=http://gpu-server:18010` と `TRAIN_API_KEY` を設定すると、
-この API を使う方式に切り替わります。空にすると従来の方式に戻ります。
+この API につながります。
 
 APIキーは平文の HTTP で流れます。LAN や VPN の中だけで使い、インターネットに公開しないでください。
 

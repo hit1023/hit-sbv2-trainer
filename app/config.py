@@ -2,11 +2,7 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # SBV2 コンテナが動いている Docker (GPU server)
-    DOCKER_HOST: str = "ssh://user@gpu-server"
-    DOCKER_CONTAINER: str = "mm-sbv2-sbv2-gpu-1"
-
-    # 学習API（gpu-api/、推奨）。設定すると Docker の直接操作は使わず、DOCKER_HOST は不要
+    # GPU サーバーの学習API（gpu-api/）
     TRAIN_API_URL: str = ""                     # 例: http://gpu-server:18010
     TRAIN_API_KEY: str = ""
 
@@ -27,10 +23,10 @@ class Settings(BaseSettings):
     DB_PATH: str = "/app/data/jobs.db"
 
     # モデルマージ（任意）
-    # True にすると学習後に gradio_tabs/merge.py をコンテナ内で直接実行してマージする
-    # 外部サーバー不要。ベースモデルが /app/model_assets/ に存在すること。
+    # True にすると学習後に GPU サーバー側でベースモデルとマージする
+    # ベースモデルが GPU サーバーの model_assets/ に存在すること。
     MERGE_ENABLED: bool = False
-    MERGE_BASE_MALE: str = (                    # コンテナ内パス（/app/model_assets/ 以下）
+    MERGE_BASE_MALE: str = (                    # model_assets/ 以下の相対パス
         "jvnv-M2-jp/jvnv-M2-jp_e159_s17000.safetensors"
     )
     MERGE_BASE_FEMALE: str = (

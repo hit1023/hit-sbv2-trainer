@@ -1,4 +1,4 @@
-"""学習API を使う場合の、ジョブ1件の進め方。学習そのものは GPU サーバー側が実行する"""
+"""ジョブ1件の進め方。学習そのものは GPU サーバー側の学習APIが実行する"""
 import shutil
 import time
 import traceback

@@ -117,7 +117,6 @@
     .pill:hover { color: var(--text); border-color: var(--border-light); text-decoration: none; }
     .head-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
     .head-actions .pill { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; padding: .35rem .8rem; }
-    .head-actions .restart:hover { color: var(--warning); border-color: var(--warning); }
     .head-actions .pill:disabled { opacity: .5; cursor: not-allowed; }
 
     /* ─── Tabs ─── */
@@ -234,7 +233,6 @@
         {% if links.editor_url %}<a class="pill" href="{{ links.editor_url }}" target="_blank" rel="noopener">Editor</a>{% endif %}
         {% if links.app_url %}<a class="pill" href="{{ links.app_url }}" target="_blank" rel="noopener">App</a>{% endif %}
         <a class="pill" href="/health" target="_blank">{% if ja %}ヘルス{% else %}Health{% endif %}</a>
-        {% if can_restart %}{% if ja %}<button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="SBV2サーバーを再起動してモデル一覧をリロード">SBV2再起動</button>{% else %}<button type="button" class="pill restart" id="restart-btn" onclick="restartSBV2()" title="Restart the SBV2 server and reload the model list">Restart SBV2</button>{% endif %}{% endif %}
       </div>
     </div>
     <nav>
@@ -281,28 +279,6 @@ document.querySelector(`[data-nav="${document.documentElement.dataset.page}"]`)?
   });
 })();
 
-async function restartSBV2() {
-  const btn = document.getElementById('restart-btn');
-  {% if ja %}if (!confirm('SBV2サーバー（mm-sbv2-sbv2-gpu-1）を再起動します。\n\n・再起動中（約1分）はエディタ・Appにアクセスできません。\n・学習中のジョブがある場合は実行しないでください。\n\n続けますか？')) return;{% else %}if (!confirm('Restart the SBV2 server (mm-sbv2-sbv2-gpu-1)?\n\n- Editor and App are unavailable for about a minute.\n- Do not run this while a training job is active.\n\nContinue?')) return;{% endif %}
-  btn.disabled = true;
-  {% if ja %}btn.textContent = '再起動中...';{% else %}btn.textContent = 'Restarting...';{% endif %}
-  try {
-    const res = await fetch('/api/sbv2/restart', { method: 'POST' });
-    if (!res.ok) throw new Error((await res.json()).detail);
-    {% if ja %}btn.textContent = '完了';{% else %}btn.textContent = 'Done';{% endif %}
-    setTimeout(() => {
-      {% if ja %}btn.textContent = 'SBV2再起動';{% else %}btn.textContent = 'Restart SBV2';{% endif %}
-      btn.disabled = false;
-    }, 3000);
-  } catch(e) {
-    {% if ja %}btn.textContent = 'エラー';{% else %}btn.textContent = 'Error';{% endif %}
-    {% if ja %}alert('再起動に失敗しました: ' + e.message);{% else %}alert('Restart failed: ' + e.message);{% endif %}
-    setTimeout(() => {
-      {% if ja %}btn.textContent = 'SBV2再起動';{% else %}btn.textContent = 'Restart SBV2';{% endif %}
-      btn.disabled = false;
-    }, 3000);
-  }
-}
 </script>
 </body>
 </html>

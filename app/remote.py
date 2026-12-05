@@ -1,7 +1,7 @@
 """
-学習API(gpu-api/)を HTTP で呼ぶ。TRAIN_API_URL を設定すると、Docker の直接操作の代わりに使う。
+GPU サーバーの学習API(gpu-api/)を HTTP で呼ぶ。
 
-app/trainer.py と同じ関数名にしてあるので、画面側は app/backend.py 経由でどちらも呼べる。
+GPU 側の操作はすべてここを通る。SBV2 のフォルダ構成やスクリプト名は API の中に閉じている。
 """
 import time
 import uuid
@@ -31,6 +31,8 @@ class NotFound(RemoteError):
 
 
 def _client(timeout: httpx.Timeout = _TIMEOUT) -> httpx.Client:
+    if not settings.TRAIN_API_URL:
+        raise RemoteError("TRAIN_API_URL が設定されていません")
     return httpx.Client(base_url=settings.TRAIN_API_URL.rstrip("/"),
                         headers={"X-API-Key": settings.TRAIN_API_KEY}, timeout=timeout)
 
@@ -172,7 +174,3 @@ def merge_custom(merge: dict, log: Callable[[str], None]) -> int:
         log(f"\n{e}\n")
         return 1
     return 0 if run["state"] == "succeeded" else 1
-
-
-def restart_container() -> None:
-    raise RemoteError("学習APIの方式では、SBV2 の再起動は GPU サーバー側で行います")

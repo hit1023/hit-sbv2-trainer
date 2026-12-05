@@ -74,9 +74,9 @@
 <div class="page-header">
   {% if ja %}<h2 class="page-title">ジョブ一覧</h2>{% else %}<h2 class="page-title">Jobs</h2>{% endif %}
   <div style="display:flex; gap:0.75rem; align-items:center;">
-    <span class="docker-pill {{ 'ok' if docker_ok else 'err' }}">
+    <span class="docker-pill {{ 'ok' if gpu_ok else 'err' }}">
       <span class="dot"></span>
-      {% if ja %}{{ 'GPU server 接続中' if docker_ok else 'GPU server 未接続' }}{% else %}{{ 'GPU server online' if docker_ok else 'GPU server offline' }}{% endif %}
+      {% if ja %}{{ 'GPU server 接続中' if gpu_ok else 'GPU server 未接続' }}{% else %}{{ 'GPU server online' if gpu_ok else 'GPU server offline' }}{% endif %}
     </span>
     {% if ja %}<a href="/jobs/new" class="btn btn-primary">新規ジョブ</a>{% else %}<a href="/jobs/new" class="btn btn-primary">New job</a>{% endif %}
   </div>
